@@ -1,0 +1,224 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Side Quest Village - Check In</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #1d2b3a url("checkin-interior.png") center / cover fixed no-repeat; color: #f4f1e8; margin: 0; padding: 0; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(90deg, rgba(8,17,24,0.04) 0%, rgba(8,17,24,0.04) 48%, rgba(8,17,24,0.30) 62%, rgba(8,17,24,0.40) 100%); }
+  .village-back { position: fixed; top: 14px; left: 14px; z-index: 20; display: inline-flex; align-items: center; justify-content: center; min-width: 168px; min-height: 50px; padding: 10px 18px; background: url("checkin-gold-button.png") center / 100% 100% no-repeat; color: #352415; font: bold 13px "Courier New", monospace; text-decoration: none; text-transform: uppercase; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); transition: transform .12s, filter .12s; }
+  .village-back:hover { color: #352415; text-decoration: none; transform: translateY(-2px); filter: brightness(1.08) drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+  .village-back:focus-visible { outline: 3px solid #fff0bd; outline-offset: 3px; }
+  .page-shell { position: relative; z-index: 1; width: min(640px, 50vw); min-height: 100vh; margin: 0 4vw 0 auto; padding: 24px 0; }
+  .brand-home { display: block; width: min(390px, 84%); margin: 0 auto 12px; }
+  .brand-logo { display: block; width: 100%; height: auto; image-rendering: pixelated; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+  h1 { margin: 0 0 12px; padding: 12px 14px; color: #ffedb0; font: bold clamp(1.35rem, 2.3vw, 2rem)/1.1 "Courier New", monospace; text-align: center; text-shadow: 3px 3px 0 #3b2614; text-transform: uppercase; letter-spacing: .04em; background: linear-gradient(#946638, #684321); border: 4px solid #372316; box-shadow: inset 0 0 0 2px #c89b51, 5px 5px 0 rgba(0,0,0,.32); }
+  h2 { margin: 0 0 14px; padding: 9px 10px; color: #ffdf91; font: bold 1.1rem/1.2 "Courier New", monospace; text-align: center; text-transform: uppercase; letter-spacing: .06em; background: linear-gradient(#526f49, #344b36); border: 3px solid #392919; box-shadow: inset 0 0 0 2px rgba(255,222,145,.18), 3px 3px 0 rgba(0,0,0,.3); }
+  .card { position: relative; background: linear-gradient(180deg, rgba(39,54,43,.96), rgba(23,37,32,.95)); border: 4px solid #825526; border-radius: 2px; padding: 18px; margin: 0 0 22px; box-shadow: 0 0 0 3px #332116, 7px 8px 0 rgba(0,0,0,.34); backdrop-filter: blur(4px); }
+  .card::before, .card::after { content: ""; position: absolute; top: 7px; width: 8px; height: 8px; background: #f0ce72; box-shadow: 0 0 0 2px #392716; }
+  .card::before { left: 7px; }
+  .card::after { right: 7px; }
+  .page-shell > .card:first-of-type, .page-shell > .card:last-of-type { background: transparent; border: 44px solid transparent; border-image-source: url("checkin-board-frame.png"); border-image-slice: 8% fill; border-image-width: 44px; border-image-repeat: stretch; border-radius: 0; box-shadow: none; padding: 28px 32px 72px; }
+  .page-shell > .card:last-of-type { padding: 28px 32px 48px; }
+  .page-shell > .card:first-of-type h2:first-child { margin-top: 28px; }
+  .page-shell > .card:first-of-type::before, .page-shell > .card:first-of-type::after, .page-shell > .card:last-of-type::before, .page-shell > .card:last-of-type::after { display: none; }
+  input, select { background: rgba(248,233,190,.96); color: #2b2418; border: 2px solid #93632f; border-left: 6px solid #739454; border-radius: 0; padding: 12px 15px; width: 100%; box-sizing: border-box; font: bold 15px "Courier New", monospace; box-shadow: 3px 3px 0 rgba(53,34,17,.18); }
+  input::placeholder { color: #796748; opacity: 1; }
+  button { background-color: transparent; background-image: url("checkin-gold-button.png"); background-position: center; background-size: 100% 100%; background-repeat: no-repeat; color: #352415; border: 0; border-radius: 0; min-height: 52px; padding: 13px 25px; font: bold 15px "Courier New", monospace; text-transform: uppercase; letter-spacing: .04em; cursor: pointer; box-shadow: none; transition: transform .08s, filter .08s; }
+  button:hover:not(:disabled) { transform: translateY(1px); filter: brightness(1.08); }
+  button:active:not(:disabled) { transform: translateY(3px); filter: brightness(.92); }
+  button:focus-visible { outline: 3px solid #fff0bd; outline-offset: 3px; }
+  button:disabled { opacity: .55; cursor: not-allowed; filter: grayscale(.45); }
+  .muted { color: #dfc982; font-size: 13px; }
+  .activity { display: flex; align-items: center; gap: 10px; background: rgba(20,34,29,.9); border: 2px solid #75502b; border-left: 6px solid #d9a747; border-radius: 2px; padding: 10px; margin: 9px 0; box-shadow: 3px 3px 0 rgba(0,0,0,.24); transition: transform .08s, background .08s; }
+  .activity:hover { transform: translateX(2px); background: rgba(35,54,39,.96); }
+  .activity input[type=checkbox] { appearance: none; flex: 0 0 22px; width: 22px; height: 22px; margin: 0; padding: 0; background: #f3e6bd; border: 3px solid #8a5a2e; border-radius: 0; box-shadow: inset -2px -2px 0 #d4bd83; cursor: pointer; }
+  .activity input[type=checkbox]:checked { background: #78a65b; box-shadow: inset 0 0 0 4px #f3e6bd; }
+  .activity input[type=checkbox]:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+  .activity label { flex: 1; color: #f7edcf; font: bold 14px "Courier New", monospace; cursor: pointer; }
+  .activity label .muted { color: #edcf75; }
+  .ok { color: #06d6a0; font-weight: bold; }
+  .error { color: #ef476f; font-weight: bold; }
+  .event-locked { margin: 15px 0 6px; padding: 10px 12px; color: #49351f; font: bold 14px "Courier New", monospace; background: rgba(248,233,190,.96); border: 2px solid #93632f; border-left: 6px solid #d9a747; box-shadow: 3px 3px 0 rgba(53,34,17,.18); }
+  .hidden { display: none; }
+  .label { display: table; margin: 15px 0 6px; padding: 5px 9px; color: #49351f; font: bold 13px "Courier New", monospace; letter-spacing: .04em; text-transform: uppercase; background: rgba(248,233,190,.96); border: 2px solid #8e602e; box-shadow: 2px 2px 0 rgba(53,34,17,.16); }
+  .page-shell .card:first-of-type .muted { color: #4b3a22; }
+  .page-shell .card:first-of-type .activity label .muted { color: #edcf75; }
+  .page-shell .card:first-of-type #activityOptions > .muted { margin: 6px 0 0; padding: 12px; color: #4b3a22; font: bold 14px "Courier New", monospace; background: rgba(248,233,190,.96); border: 2px solid #93632f; border-left: 6px solid #739454; box-shadow: 3px 3px 0 rgba(53,34,17,.18); }
+  #personName, #eventSelect { min-height: 52px; }
+  .label::before, .card h2::before { content: ""; display: inline-block; width: 20px; height: 20px; margin-right: 8px; vertical-align: middle; background-image: url("checkin-icon-sheet.png"); background-repeat: no-repeat; background-size: 200% 200%; image-rendering: pixelated; }
+  .label[for="personName"]::before { background-position: 0 0; }
+  .label[for="eventSelect"]::before { background-position: 100% 0; }
+  .page-shell .card:first-of-type .label:not([for])::before { background-position: 0 100%; }
+  .page-shell .card:last-of-type h2::before { background-position: 100% 100%; }
+  .page-shell > p.muted { padding: 8px 12px; color: #f5e6bd; background: rgba(36,48,37,.84); border-left: 5px solid #c99745; font-family: "Courier New", monospace; }
+  #message { margin: 14px 0 0; padding: 9px 11px; background: rgba(15,27,23,.86); border-left: 5px solid; font: bold 13px "Courier New", monospace; }
+  #message:empty { display: none; }
+  #message.ok { color: #c5ec9f; border-color: #78a65b; }
+  #message.error { color: #ffb3a6; border-color: #ef476f; }
+  @media (max-width: 760px) {
+    body { background-attachment: scroll; background-position: 34% center; }
+    body::before { background: rgba(8,17,24,0.56); }
+    .page-shell { width: auto; margin: 0; padding: 80px 16px 16px; }
+    .page-shell > .card:first-of-type, .page-shell > .card:last-of-type { border-width: 36px; border-image-width: 36px; padding: 30px 32px 72px; }
+    .page-shell > .card:last-of-type { padding: 30px 32px 48px; }
+  }
+  @media (max-width: 420px) {
+    .page-shell > .card:first-of-type, .page-shell > .card:last-of-type { border-width: 24px; border-image-width: 24px; padding: 22px 20px 48px; }
+    .page-shell > .card:last-of-type { padding: 22px 20px 36px; }
+  }
+</style>
+</head>
+<body>
+<a class="village-back" href="index.html">Back to Village</a>
+
+<main class="page-shell">
+  <a class="brand-home" href="index.html"><img class="brand-logo" src="side-quest-village-logo.png" alt="Side Quest Village — Rogers Office Edition"></a>
+  <p class="muted">Level up your office life.</p>
+
+  <div class="card" id="checkinCard">
+    <div id="qrGate">
+      <h2>Check-In Hall Locked</h2>
+      <p id="qrGateMessage" class="event-locked">Scan the event QR code posted at your event to open that event's check-in form.</p>
+    </div>
+    <div id="checkinForm" class="hidden">
+      <h2>Check In</h2>
+    <label class="label" for="personName">Your name</label>
+    <input id="personName" placeholder="e.g. Your Name" autocomplete="off">
+
+    <label class="label" id="eventLabel" for="eventSelect">Event</label>
+    <p id="eventLocked" class="event-locked hidden" aria-live="polite"></p>
+    <select id="eventSelect" onchange="renderActivities()"></select>
+
+    <label class="label">What did you do?</label>
+    <div id="activityOptions"><p class="muted">Pick an event to see its activities.</p></div>
+
+    <div style="margin-top:12px;">
+      <button id="submitBtn" onclick="submitCheckIn()">Submit check-in</button>
+    </div>
+    <p id="message"></p>
+    </div>
+  </div>
+
+  <div class="card hidden" id="recentCard">
+    <h2>Recent check-ins</h2>
+    <div id="recent"><p class="muted">No check-ins yet.</p></div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script>
+let data = { events: [], activities: [], achievements: [], playerAchievements: [], checkins: [] };
+const requestedEventId = new URLSearchParams(window.location.search).get("event");
+let lockedEventId = "";
+
+function save() {
+  SQV_DB.syncAll(data).catch(e => {
+    const msg = document.getElementById("message");
+    msg.className = "error";
+    msg.textContent = "Could not save to the shared database: " + e.message;
+  });
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+
+function showCheckinGate(message) {
+  document.getElementById("qrGate").classList.remove("hidden");
+  document.getElementById("qrGateMessage").textContent = message;
+  document.getElementById("checkinForm").classList.add("hidden");
+  document.getElementById("recentCard").classList.add("hidden");
+}
+
+function renderEvents() {
+  const event = data.events.find(item => item.id === requestedEventId);
+  if (!event) {
+    showCheckinGate("This event QR code is invalid or the event is no longer available. Scan a current event QR code.");
+    return;
+  }
+
+  lockedEventId = event.id;
+  document.getElementById("qrGate").classList.add("hidden");
+  document.getElementById("checkinForm").classList.remove("hidden");
+  document.getElementById("recentCard").classList.remove("hidden");
+  const select = document.getElementById("eventSelect");
+  const eventLabel = document.getElementById("eventLabel");
+  const lockedNotice = document.getElementById("eventLocked");
+  select.innerHTML = `<option value="${esc(event.id)}">${esc(event.name)}</option>`;
+  select.value = event.id;
+  select.disabled = true;
+  select.classList.add("hidden");
+  eventLabel.classList.add("hidden");
+  lockedNotice.textContent = `Event: ${event.name}${event.date ? ` · ${event.date}` : ""}`;
+  lockedNotice.classList.remove("hidden");
+  renderActivities();
+}
+
+function renderActivities() {
+  const eventId = lockedEventId || document.getElementById("eventSelect").value;
+  const box = document.getElementById("activityOptions");
+  if (!eventId) {
+    box.innerHTML = `<p class="muted">Pick an event to see its activities.</p>`;
+    return;
+  }
+  const acts = data.activities.filter(a => a.eventId === eventId);
+  box.innerHTML = acts.map(a => `
+    <div class="activity">
+      <input type="checkbox" id="act_${esc(a.id)}" value="${esc(a.id)}">
+      <label for="act_${esc(a.id)}">${esc(a.name)} <span class="muted">(${a.points} pts)</span></label>
+    </div>`).join("") || `<p class="muted">This event has no activities yet.</p>`;
+}
+
+function submitCheckIn() {
+  const name = document.getElementById("personName").value.trim();
+  const eventId = lockedEventId || document.getElementById("eventSelect").value;
+  const msg = document.getElementById("message");
+  const checked = [...document.querySelectorAll("#activityOptions input[type=checkbox]:checked")].map(c => c.value);
+
+  if (!name) { msg.className = "error"; msg.textContent = "Please enter your name."; return; }
+  if (!eventId) { msg.className = "error"; msg.textContent = "Please choose an event."; return; }
+  if (checked.length === 0) { msg.className = "error"; msg.textContent = "Select at least one activity."; return; }
+
+  const now = new Date().toISOString();
+  checked.forEach(activityId => {
+    data.checkins.push({ id: uid(), name, eventId, activityId, createdAt: now });
+  });
+  save();
+
+  msg.className = "ok";
+  msg.textContent = `Checked in, ${name}! ${checked.length} activit${checked.length === 1 ? "y" : "ies"} recorded.`;
+  document.getElementById("personName").value = "";
+  document.getElementById("eventSelect").value = lockedEventId || "";
+  renderActivities();
+  renderRecent();
+}
+
+function renderRecent() {
+  const recent = data.checkins.filter(checkin => checkin.eventId === lockedEventId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 10);
+  document.getElementById("recent").innerHTML = recent.map(c => {
+    const ev = data.events.find(e => e.id === c.eventId);
+    const act = data.activities.find(a => a.id === c.activityId);
+    return `<div class="activity"><div><b>${esc(c.name)}</b> - ${esc(act ? act.name : "Unknown")}
+      <div class="muted">${esc(ev ? ev.name : "Unknown event")}</div></div></div>`;
+  }).join("") || `<p class="muted">No check-ins yet.</p>`;
+}
+
+async function init() {
+  if (requestedEventId === null) return;
+  try {
+    data = await SQV_DB.loadAll();
+  } catch (e) {
+    showCheckinGate("Could not load event check-in: " + e.message);
+    return;
+  }
+  renderEvents();
+  renderRecent();
+}
+init();
+</script>
+</body>
+</html>

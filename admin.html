@@ -1,0 +1,683 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Side Quest Village - Admin</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #1d2b3a url("admin-interior.png") center / cover fixed no-repeat; color: #f4f1e8; margin: 0; padding: 0; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(90deg, rgba(8,17,24,0.04) 0%, rgba(8,17,24,0.04) 48%, rgba(8,17,24,0.30) 62%, rgba(8,17,24,0.40) 100%); }
+  .village-back { position: fixed; top: 14px; left: 14px; z-index: 20; display: inline-flex; align-items: center; justify-content: center; min-width: 168px; min-height: 50px; padding: 10px 18px; background: url("checkin-gold-button.png") center / 100% 100% no-repeat; color: #352415; font: bold 13px "Courier New", monospace; text-decoration: none; text-transform: uppercase; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); transition: transform .12s, filter .12s; }
+  .village-back:hover { color: #352415; text-decoration: none; transform: translateY(-2px); filter: brightness(1.08) drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+  .village-back:focus-visible { outline: 3px solid #fff0bd; outline-offset: 3px; }
+  h1 { color: #4b351e; margin-top: 0; }
+  h2 { color: #fff0bd; padding: 8px 10px; margin: 0 0 14px; text-align: center; text-transform: uppercase; font: bold 16px "Courier New", monospace; background: linear-gradient(#526f49, #344b36); border: 3px solid #392919; box-shadow: inset 0 0 0 2px rgba(255,222,145,.18), 3px 3px 0 rgba(0,0,0,.3); }
+  h3 { color: #4b351e; margin: 16px 0 6px; font-size: 15px; }
+  .card { background: transparent; border: 44px solid transparent; border-image-source: url("checkin-board-frame.png"); border-image-slice: 8% fill; border-image-width: 44px; border-image-repeat: stretch; border-radius: 0; padding: 22px 24px 28px; margin-bottom: 20px; box-shadow: none; backdrop-filter: none; }
+  .brand-home { display: block; width: min(330px, 88%); margin: 0 auto 12px; }
+  .brand-logo { display: block; width: 100%; height: auto; image-rendering: pixelated; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+  #admin .brand-home { width: min(340px, 100%); margin: 0 0 6px; }
+  input, select, textarea { background: rgba(248,233,190,.96); color: #2b2418; border: 2px solid #93632f; border-left: 6px solid #739454; border-radius: 0; padding: 10px 12px; margin: 4px 0; width: 100%; box-sizing: border-box; font: bold 14px "Courier New", monospace; box-shadow: 3px 3px 0 rgba(53,34,17,.18); }
+  button { background-color: transparent; background-image: url("checkin-gold-button.png"); background-position: center; background-size: 100% 100%; background-repeat: no-repeat; color: #352415; border: 0; border-radius: 0; min-height: 44px; padding: 10px 18px; font: bold 13px "Courier New", monospace; text-transform: uppercase; letter-spacing: .03em; cursor: pointer; margin: 4px 4px 4px 0; }
+  button.danger { background: #ad3848; color: #fff; border: 2px solid #6f2631; box-shadow: 2px 2px 0 rgba(0,0,0,.25); }
+  button.secondary { background: #344b36; color: #f4edcf; border: 2px solid #82603a; box-shadow: 2px 2px 0 rgba(0,0,0,.22); }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > * { flex: 1; min-width: 180px; }
+  .admin-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 18px; }
+  .admin-tabs button { background: #344b36; color: #f4edcf; border: 2px solid #82603a; box-shadow: 2px 2px 0 rgba(0,0,0,.22); }
+  .admin-tabs button.active { background: #946638; color: #fff0bd; border-color: #3b2614; }
+  .admin-tabs button:focus-visible { outline: 3px solid #fff0bd; outline-offset: 2px; }
+  .player-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .player-line > div { flex: 1; min-width: 180px; }
+  .item { color: #f4f1e8; border: 2px solid #75502b; border-left: 6px solid #d9a747; padding: 8px 12px; margin: 8px 0; background: #263d2d; border-radius: 0; }
+  .item.archived { border-left-color: #9b906f; opacity: 0.62; }
+  .muted { color: #6f5d3a; font-size: 13px; }
+  .item .muted, .box .muted { color: #cdbf9c; }
+  .hidden { display: none; }
+  #login { position: relative; z-index: 1; width: min(480px, 46vw); margin: 12vh 4vw 0 auto; }
+  #admin { position: relative; z-index: 1; width: min(980px, 56vw); margin: 0 4vw 0 auto; padding: 24px 0; }
+  #admin > .row h1 { color: #fff0bd; text-shadow: 3px 3px 0 #3b2614; }
+  #admin > .row .muted { color: #f2e5c5; }
+  .error { color: #ef476f; }
+  .box { color: #f4f1e8; background: #263d2d; border: 2px solid #75502b; border-left: 6px solid #739454; border-radius: 0; padding: 12px; margin-top: 8px; }
+  @media (max-width: 760px) {
+    body { background-attachment: scroll; background-position: 34% center; }
+    body::before { background: rgba(8,17,24,0.56); }
+    #login { width: auto; margin: 84px 16px 16px; }
+    #admin { width: auto; margin: 0; padding: 80px 16px 16px; }
+    .card { border-width: 36px; border-image-width: 36px; padding: 20px 22px 30px; }
+  }
+  @media (max-width: 420px) {
+    .card { border-width: 24px; border-image-width: 24px; padding: 16px 16px 24px; }
+  }
+</style>
+</head>
+<body>
+<a class="village-back" href="index.html">Back to Village</a>
+
+<!-- LOGIN -->
+<div id="login" class="card">
+  <a class="brand-home" href="index.html"><img class="brand-logo" src="side-quest-village-logo.png" alt="Side Quest Village — Rogers Office Edition"></a>
+  <h1>Admin Login</h1>
+  <p class="muted">Enter the culture committee password to manage village quests.</p>
+  <input type="password" id="password" placeholder="Admin password">
+  <button onclick="login()">Enter</button>
+  <p id="loginError" class="error"></p>
+</div>
+
+<!-- ADMIN -->
+<div id="admin" class="hidden">
+  <div class="row">
+    <div><a class="brand-home" href="index.html"><img class="brand-logo" src="side-quest-village-logo.png" alt="Side Quest Village — Rogers Office Edition"></a><h1>Quest Master's Office</h1><p class="muted">Manage events, activities, achievements, and player profiles.</p></div>
+    <div style="flex:0; min-width:auto; text-align:right;"><button class="secondary" onclick="logout()">Log out</button></div>
+  </div>
+
+  <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+    <button id="tabEvents" type="button" class="tab-button active" role="tab" aria-selected="true" aria-controls="eventsTab" tabindex="0" onclick="showAdminTab('eventsTab', this)">Events &amp; Activities</button>
+    <button id="tabAchievements" type="button" class="tab-button" role="tab" aria-selected="false" aria-controls="achievementsTab" tabindex="-1" onclick="showAdminTab('achievementsTab', this)">Achievements</button>
+    <button id="tabPlayers" type="button" class="tab-button" role="tab" aria-selected="false" aria-controls="playersTab" tabindex="-1" onclick="showAdminTab('playersTab', this)">Players</button>
+  </div>
+
+  <div id="eventsTab" class="tab-panel" role="tabpanel" aria-labelledby="tabEvents" tabindex="0">
+  <!-- EVENTS -->
+  <div class="card">
+    <h2>Events</h2>
+    <p class="muted">An event can have several activities (Attend, Help Setup, Help Teardown). A series groups recurring events, such as "Friday Lunch", so achievements can count them together. After saving, use that event's Download Check-in QR button to print a code locked to the event.</p>
+    <input type="hidden" id="eventEditId">
+    <div class="row">
+      <input id="eventName" placeholder="Event name (e.g. Friday Lunch - Dec 5)">
+      <input id="eventDate" type="date">
+      <input id="eventSeries" placeholder="Series (optional, e.g. Friday Lunch)">
+    </div>
+    <textarea id="eventDesc" placeholder="Description (optional)" rows="2"></textarea>
+    <button onclick="saveEvent()" id="eventSaveBtn">Add Event</button>
+    <button class="secondary" onclick="clearEventForm()">Clear</button>
+    <div id="eventList"></div>
+  </div>
+
+  <!-- ACTIVITIES -->
+  <div class="card">
+    <h2>Activities</h2>
+    <p class="muted">Activities belong to one event and carry a point value.</p>
+    <input type="hidden" id="activityEditId">
+    <div class="row">
+      <select id="activityEvent"></select>
+      <input id="activityName" placeholder="Activity (e.g. Attend, Help Setup)">
+      <input id="activityPoints" type="number" min="0" placeholder="Points">
+    </div>
+    <button onclick="saveActivity()" id="activitySaveBtn">Add Activity</button>
+    <button class="secondary" onclick="clearActivityForm()">Clear</button>
+    <div id="activityList"></div>
+  </div>
+  </div>
+
+  <div id="achievementsTab" class="tab-panel hidden" role="tabpanel" aria-labelledby="tabAchievements" tabindex="0">
+  <!-- ACHIEVEMENT DEFINITIONS -->
+  <div class="card">
+    <h2>Achievement Definitions</h2>
+    <p class="muted">Each achievement is a definition made of one or more goals. Definitions are stored as data, so you can add new ones at any time. Earned status is recalculated from all past check-ins, so a new achievement also rewards people who already completed the activities. Archive an achievement to stop awarding it without deleting its history.</p>
+
+    <input type="hidden" id="achEditId">
+    <div class="row">
+      <input id="achName" placeholder="Achievement name (e.g. Setup Crew)">
+      <input id="achBadge" placeholder="Badge icon (e.g. 🛠️)">
+      <input id="achBonus" type="number" min="0" value="0" placeholder="Bonus points">
+    </div>
+    <textarea id="achDesc" rows="2" placeholder="Description shown to players (optional)"></textarea>
+    <div class="row">
+      <div><h3>Available from (optional)</h3><input id="achStart" type="date"></div>
+      <div><h3>Available until (optional)</h3><input id="achEnd" type="date"></div>
+    </div>
+
+    <h3>Goals (all must be met)</h3>
+    <div id="goalBuilder"></div>
+    <button class="secondary" onclick="addGoal()">+ Add goal</button>
+
+    <div style="margin-top:12px;">
+      <button onclick="saveAchievement()" id="achSaveBtn">Add Achievement</button>
+      <button class="secondary" onclick="clearAchievementForm()">Clear</button>
+    </div>
+
+    <h3>Current definitions</h3>
+    <div id="achList"></div>
+  </div>
+  </div>
+
+  <div id="playersTab" class="tab-panel hidden" role="tabpanel" aria-labelledby="tabPlayers" tabindex="0">
+    <div class="card">
+      <h2>Player Profiles</h2>
+      <p class="muted">Choose an existing profile or enter a name and record an activity to start one. Activities are stored as check-ins.</p>
+      <select id="playerSelect" onchange="selectPlayer(this.value)"><option value="">Choose a player...</option></select>
+      <div class="row">
+        <input id="newPlayerName" placeholder="New player name (optional if selected)">
+        <select id="playerEvent" onchange="renderPlayerActivityOptions()"><option value="">Choose event...</option></select>
+        <select id="playerActivity"><option value="">Choose activity...</option></select>
+      </div>
+      <button type="button" onclick="addPlayerActivity()">Add Activity to Profile</button>
+      <button type="button" class="danger" id="deletePlayerBtn" onclick="deletePlayerProfile()" disabled>Delete Entire Profile</button>
+      <p id="playerNotice" class="muted"></p>
+    </div>
+
+    <div id="playerEditor" class="hidden">
+      <div class="card">
+        <h2>Activity History — <span id="playerHeading"></span></h2>
+        <p class="muted">Removing an activity deletes that check-in and may change points and rule-based achievements.</p>
+        <div id="playerActivityList"></div>
+      </div>
+      <div class="card">
+        <h2>Achievements</h2>
+        <p class="muted">Achievements are normally rule-based. Add or remove an achievement here to set a player-specific override.</p>
+        <div class="row">
+          <select id="playerAchievementSelect"><option value="">Choose an achievement...</option></select>
+          <button type="button" onclick="addPlayerAchievement()">Add Achievement</button>
+        </div>
+        <div id="playerAchievementList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script src="scoring.js"></script>
+<script>
+// NOTE: client-side password is for prototyping only. Before launch, move
+// authentication to a server (or a hosted auth provider).
+const ADMIN_PASSWORD = "CC2026";
+
+let data = { events: [], activities: [], achievements: [], playerAchievements: [], checkins: [] };
+let goals = []; // goals currently being edited in the builder
+let selectedPlayerName = "";
+let pendingSave = Promise.resolve(true);
+
+// Writes changes to the shared Supabase database (see db.js)
+function save() {
+  pendingSave = SQV_DB.syncAll(data).then(() => true).catch(e => {
+    alert("Could not save to the shared database: " + e.message);
+    return false;
+  });
+  return pendingSave;
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function normName(s) { return String(s || "").trim().toLowerCase(); }
+
+function showAdminTab(id, button) {
+  document.querySelectorAll(".tab-panel").forEach(panel => panel.classList.toggle("hidden", panel.id !== id));
+  document.querySelectorAll(".tab-button").forEach(tab => {
+    const active = tab === button;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", active ? "true" : "false");
+    tab.setAttribute("tabindex", active ? "0" : "-1");
+  });
+}
+
+function handleAdminTabKeydown(event) {
+  const tabs = [...document.querySelectorAll(".tab-button")];
+  const index = tabs.indexOf(event.currentTarget);
+  if (index < 0 || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+  event.preventDefault();
+  const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
+    : event.key === "ArrowRight" ? (index + 1) % tabs.length : (index - 1 + tabs.length) % tabs.length;
+  const next = tabs[nextIndex];
+  next.focus();
+  showAdminTab(next.getAttribute("aria-controls"), next);
+}
+
+document.querySelectorAll(".tab-button").forEach(tab => tab.addEventListener("keydown", handleAdminTabKeydown));
+
+/* ---------- LOGIN ---------- */
+function login() {
+  if (document.getElementById("password").value === ADMIN_PASSWORD) {
+    sessionStorage.setItem("sqv_admin", "1");
+    showAdmin();
+  } else {
+    document.getElementById("loginError").textContent = "Incorrect password.";
+  }
+}
+function logout() { sessionStorage.removeItem("sqv_admin"); location.reload(); }
+async function showAdmin() {
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("admin").classList.remove("hidden");
+  try {
+    data = await SQV_DB.loadAll();
+  } catch (e) {
+    sessionStorage.removeItem("sqv_admin");
+    document.getElementById("admin").classList.add("hidden");
+    document.getElementById("login").classList.remove("hidden");
+    document.getElementById("loginError").textContent = "Could not load from the shared database: " + e.message;
+    return;
+  }
+  renderAll();
+}
+
+/* ---------- EVENTS ---------- */
+function saveEvent() {
+  const name = document.getElementById("eventName").value.trim();
+  if (!name) return alert("Event name is required.");
+  const record = {
+    id: document.getElementById("eventEditId").value || uid(),
+    name,
+    date: document.getElementById("eventDate").value,
+    series: document.getElementById("eventSeries").value.trim(),
+    description: document.getElementById("eventDesc").value.trim()
+  };
+  const i = data.events.findIndex(e => e.id === record.id);
+  if (i >= 0) data.events[i] = record; else data.events.push(record);
+  save(); clearEventForm(); renderAll();
+}
+function editEvent(id) {
+  const e = data.events.find(x => x.id === id);
+  document.getElementById("eventEditId").value = e.id;
+  document.getElementById("eventName").value = e.name;
+  document.getElementById("eventDate").value = e.date || "";
+  document.getElementById("eventSeries").value = e.series || "";
+  document.getElementById("eventDesc").value = e.description || "";
+  document.getElementById("eventSaveBtn").textContent = "Save Event";
+}
+function clearEventForm() {
+  ["eventEditId","eventName","eventDate","eventSeries","eventDesc"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("eventSaveBtn").textContent = "Add Event";
+}
+async function downloadEventQR(id) {
+  const event = data.events.find(item => item.id === id);
+  if (!event) return alert("That event is no longer available.");
+  if (window.location.protocol === "file:") return alert("Host the site first, then download the QR from its hosted Admin page so the code points to a public check-in URL.");
+  if (typeof QRCode === "undefined") return alert("The QR generator did not load. Check your internet connection and try again.");
+  if (!await pendingSave) return alert("The event could not be saved. Resolve the database error before downloading its QR.");
+
+  const target = new URL("checkin.html", window.location.href);
+  target.searchParams.set("event", event.id);
+  const holder = document.createElement("div");
+  holder.style.position = "fixed";
+  holder.style.left = "-10000px";
+  holder.style.top = "0";
+  document.body.appendChild(holder);
+  try {
+    new QRCode(holder, {
+      text: target.toString(),
+      width: 480,
+      height: 480,
+      colorDark: "#000000",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.H
+    });
+    requestAnimationFrame(() => {
+      try {
+        const canvas = holder.querySelector("canvas");
+        if (!canvas) throw new Error("No QR canvas was created.");
+        const padding = 32;
+        const printCanvas = document.createElement("canvas");
+        printCanvas.width = canvas.width + padding * 2;
+        printCanvas.height = canvas.height + padding * 2;
+        const context = printCanvas.getContext("2d");
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, printCanvas.width, printCanvas.height);
+        context.imageSmoothingEnabled = false;
+        context.drawImage(canvas, padding, padding);
+        const slug = event.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "event";
+        const link = document.createElement("a");
+        link.href = printCanvas.toDataURL("image/png");
+        link.download = `side-quest-village-${slug}-${event.id}-checkin-qr.png`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      } catch (error) {
+        alert("Could not download the event QR: " + error.message);
+      } finally {
+        holder.remove();
+      }
+    });
+  } catch (error) {
+    holder.remove();
+    alert("Could not create the event QR: " + error.message);
+  }
+}
+function deleteEvent(id) {
+  const activityIds = new Set(data.activities.filter(a => a.eventId === id).map(a => a.id));
+  if (!confirm("Delete this event, its activities, and all associated player check-ins?")) return;
+  data.events = data.events.filter(e => e.id !== id);
+  data.activities = data.activities.filter(a => a.eventId !== id);
+  data.checkins = data.checkins.filter(c => c.eventId !== id && !activityIds.has(c.activityId));
+  save(); renderAll();
+}
+
+/* ---------- ACTIVITIES ---------- */
+function saveActivity() {
+  const eventId = document.getElementById("activityEvent").value;
+  const name = document.getElementById("activityName").value.trim();
+  const points = parseInt(document.getElementById("activityPoints").value, 10);
+  if (!eventId) return alert("Create an event first.");
+  if (!name) return alert("Activity name is required.");
+  if (isNaN(points) || points < 0) return alert("Enter a valid point value (0 or more).");
+  const record = { id: document.getElementById("activityEditId").value || uid(), eventId, name, points };
+  const i = data.activities.findIndex(a => a.id === record.id);
+  if (i >= 0) data.activities[i] = record; else data.activities.push(record);
+  save(); clearActivityForm(); renderAll();
+}
+function editActivity(id) {
+  const a = data.activities.find(x => x.id === id);
+  document.getElementById("activityEditId").value = a.id;
+  document.getElementById("activityEvent").value = a.eventId;
+  document.getElementById("activityName").value = a.name;
+  document.getElementById("activityPoints").value = a.points;
+  document.getElementById("activitySaveBtn").textContent = "Save Activity";
+}
+function clearActivityForm() {
+  ["activityEditId","activityName","activityPoints"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("activitySaveBtn").textContent = "Add Activity";
+}
+function deleteActivity(id) {
+  if (!confirm("Delete this activity and all associated player check-ins?")) return;
+  data.activities = data.activities.filter(a => a.id !== id);
+  data.checkins = data.checkins.filter(c => c.activityId !== id);
+  save(); renderAll();
+}
+
+/* ---------- ACHIEVEMENT GOALS ----------
+ A goal is a generic, reusable rule:
+ {
+   activity:   "" (any activity) or an activity name, e.g. "Attend"
+   scope:      "any" | "series" | "event"   (which events count)
+   scopeValue: series name or event id (when scope is series or event)
+   count:      how many times it must happen
+   distinct:   true = count different events, false = count total check-ins
+ }
+ New goal types can be added later by extending evaluateGoal() and the builder.
+*/
+const SCOPE_LABELS = { any: "any event", series: "events in series", event: "a specific event" };
+
+function addGoal() {
+  goals.push({ activity: "", scope: "any", scopeValue: "", count: 1, distinct: true });
+  renderGoalBuilder();
+}
+function removeGoal(i) { goals.splice(i, 1); renderGoalBuilder(); }
+function updateGoal(i, field, value) {
+  goals[i][field] = field === "count" ? Math.max(1, parseInt(value, 10) || 1)
+                  : field === "distinct" ? value === "true"
+                  : value;
+  if (field === "scope") { goals[i].scopeValue = ""; renderGoalBuilder(); return; }
+  renderGoalBuilder();
+}
+
+function renderGoalBuilder() {
+  const activityNames = [...new Set(data.activities.map(a => a.name))];
+  const seriesNames = [...new Set(data.events.map(e => e.series).filter(Boolean))];
+  document.getElementById("goalBuilder").innerHTML = goals.map((g, i) => {
+    const scopeOptions = g.scope === "series"
+      ? `<select onchange="updateGoal(${i}, 'scopeValue', this.value)"><option value="">Choose series...</option>${seriesNames.map(s => `<option ${s === g.scopeValue ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>`
+      : g.scope === "event"
+      ? `<select onchange="updateGoal(${i}, 'scopeValue', this.value)"><option value="">Choose event...</option>${data.events.map(e => `<option value="${esc(e.id)}" ${e.id === g.scopeValue ? "selected" : ""}>${esc(e.name)}</option>`).join("")}</select>`
+      : "";
+    return `<div class="box">
+      <b>Goal ${i + 1}</b>
+      <div class="row">
+        <div><span class="muted">Activity</span>
+          <select onchange="updateGoal(${i}, 'activity', this.value)">
+            <option value="">Any activity</option>
+            ${activityNames.map(n => `<option ${n === g.activity ? "selected" : ""}>${esc(n)}</option>`).join("")}
+          </select></div>
+        <div><span class="muted">Where</span>
+          <select onchange="updateGoal(${i}, 'scope', this.value)">
+            ${Object.entries(SCOPE_LABELS).map(([k, v]) => `<option value="${k}" ${k === g.scope ? "selected" : ""}>${v}</option>`).join("")}
+          </select>
+          ${scopeOptions}</div>
+        <div><span class="muted">Times required</span>
+          <input type="number" min="1" value="${g.count}" onchange="updateGoal(${i}, 'count', this.value)"></div>
+        <div><span class="muted">Counting</span>
+          <select onchange="updateGoal(${i}, 'distinct', this.value)">
+            <option value="true" ${g.distinct ? "selected" : ""}>Different events only</option>
+            <option value="false" ${!g.distinct ? "selected" : ""}>All check-ins (repeats count)</option>
+          </select></div>
+      </div>
+      <button class="danger" onclick="removeGoal(${i})">Remove goal</button>
+    </div>`;
+  }).join("") || `<p class="muted">No goals yet. Add at least one.</p>`;
+}
+
+/* ---------- ACHIEVEMENT DEFINITIONS ---------- */
+function saveAchievement() {
+  const name = document.getElementById("achName").value.trim();
+  if (!name) return alert("Achievement name is required.");
+  if (goals.length === 0) return alert("Add at least one goal.");
+  if (goals.some(g => (g.scope !== "any" && !g.scopeValue))) return alert("Choose a series or event for every goal that needs one.");
+  const record = {
+    id: document.getElementById("achEditId").value || uid(),
+    name,
+    badge: document.getElementById("achBadge").value.trim() || "🏅",
+    bonus: parseInt(document.getElementById("achBonus").value, 10) || 0,
+    description: document.getElementById("achDesc").value.trim(),
+    startDate: document.getElementById("achStart").value,
+    endDate: document.getElementById("achEnd").value,
+    archived: false,
+    goals: JSON.parse(JSON.stringify(goals))
+  };
+  const existing = data.achievements.find(a => a.id === record.id);
+  if (existing) record.archived = existing.archived;
+  const i = data.achievements.findIndex(a => a.id === record.id);
+  if (i >= 0) data.achievements[i] = record; else data.achievements.push(record);
+  save(); clearAchievementForm(); renderAll();
+}
+function editAchievement(id) {
+  const a = data.achievements.find(x => x.id === id);
+  document.getElementById("achEditId").value = a.id;
+  document.getElementById("achName").value = a.name;
+  document.getElementById("achBadge").value = a.badge;
+  document.getElementById("achBonus").value = a.bonus;
+  document.getElementById("achDesc").value = a.description || "";
+  document.getElementById("achStart").value = a.startDate || "";
+  document.getElementById("achEnd").value = a.endDate || "";
+  goals = JSON.parse(JSON.stringify(a.goals || []));
+  renderGoalBuilder();
+  document.getElementById("achSaveBtn").textContent = "Save Achievement";
+  window.scrollTo(0, document.getElementById("achName").getBoundingClientRect().top + window.scrollY - 40);
+}
+function toggleArchive(id) {
+  const a = data.achievements.find(x => x.id === id);
+  a.archived = !a.archived;
+  save(); renderAll();
+}
+function clearAchievementForm() {
+  ["achEditId","achName","achBadge","achDesc","achStart","achEnd"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("achBonus").value = 0;
+  goals = [];
+  renderGoalBuilder();
+  document.getElementById("achSaveBtn").textContent = "Add Achievement";
+}
+function deleteAchievement(id) {
+  if (!confirm("Delete this achievement definition? (Archiving keeps it but stops awarding it.)")) return;
+  data.achievements = data.achievements.filter(a => a.id !== id);
+  data.playerAchievements = data.playerAchievements.filter(record => record.achievementId !== id);
+  save(); renderAll();
+}
+function describeGoal(g) {
+  const act = g.activity || "any activity";
+  const where = g.scope === "any" ? "" :
+    g.scope === "series" ? ` in the "${g.scopeValue}" series` :
+    ` at ${esc((data.events.find(e => e.id === g.scopeValue) || {}).name || "a specific event")}`;
+  const counting = g.distinct ? "different events" : "check-ins";
+  return `${g.count} x ${esc(act)}${where} (${counting})`;
+}
+
+/* ---------- PLAYER MANAGEMENT ---------- */
+function selectPlayer(name) {
+  selectedPlayerName = name || "";
+  document.getElementById("newPlayerName").value = "";
+  renderPlayerManager();
+}
+
+function renderPlayerActivityOptions() {
+  const eventId = document.getElementById("playerEvent").value;
+  const select = document.getElementById("playerActivity");
+  const current = select.value;
+  const options = data.activities.filter(activity => activity.eventId === eventId);
+  select.innerHTML = `<option value="">Choose activity...</option>` + options.map(activity =>
+    `<option value="${esc(activity.id)}">${esc(activity.name)} (${activity.points} pts)</option>`).join("");
+  if (options.some(activity => activity.id === current)) select.value = current;
+  select.disabled = options.length === 0;
+}
+
+function renderPlayerManager() {
+  const select = document.getElementById("playerSelect");
+  const people = window.SQV.people(data).sort((a, b) => a.name.localeCompare(b.name));
+  const currentKey = normName(selectedPlayerName || select.value);
+  const selected = people.find(person => normName(person.name) === currentKey);
+  select.innerHTML = `<option value="">Choose a player...</option>` + people.map(person =>
+    `<option value="${esc(person.name)}">${esc(person.name)}</option>`).join("");
+  selectedPlayerName = selected ? selected.name : "";
+  select.value = selectedPlayerName;
+
+  document.getElementById("playerEditor").classList.toggle("hidden", !selectedPlayerName);
+  document.getElementById("deletePlayerBtn").disabled = !selectedPlayerName;
+  document.getElementById("playerHeading").textContent = selectedPlayerName;
+  document.getElementById("playerNotice").textContent = people.length
+    ? "Profiles are based on recorded activity and achievement records."
+    : "No profiles yet. Enter a name and add an activity to create the first one.";
+
+  const eventSelect = document.getElementById("playerEvent");
+  const currentEvent = eventSelect.value;
+  eventSelect.innerHTML = `<option value="">Choose event...</option>` + data.events.map(event =>
+    `<option value="${esc(event.id)}">${esc(event.name)}${event.date ? ` (${esc(event.date)})` : ""}</option>`).join("");
+  if (data.events.some(event => event.id === currentEvent)) eventSelect.value = currentEvent;
+  eventSelect.disabled = data.events.length === 0;
+  renderPlayerActivityOptions();
+
+  const achievementSelect = document.getElementById("playerAchievementSelect");
+  const currentAchievement = achievementSelect.value;
+  const activeAchievements = data.achievements.filter(achievement => !achievement.archived);
+  achievementSelect.innerHTML = `<option value="">Choose an achievement...</option>` + activeAchievements.map(achievement =>
+    `<option value="${esc(achievement.id)}">${esc(achievement.badge || "🏅")} ${esc(achievement.name)}</option>`).join("");
+  if (activeAchievements.some(achievement => achievement.id === currentAchievement)) achievementSelect.value = currentAchievement;
+  achievementSelect.disabled = !selectedPlayerName || activeAchievements.length === 0;
+  renderPlayerDetails();
+}
+
+function renderPlayerDetails() {
+  const activityBox = document.getElementById("playerActivityList");
+  const achievementBox = document.getElementById("playerAchievementList");
+  if (!selectedPlayerName) { activityBox.innerHTML = ""; achievementBox.innerHTML = ""; return; }
+  const person = window.SQV.people(data).find(item => normName(item.name) === normName(selectedPlayerName));
+  if (!person) return;
+  const checkins = [...person.checkins].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  activityBox.innerHTML = checkins.map(checkin => {
+    const event = data.events.find(item => item.id === checkin.eventId);
+    const activity = data.activities.find(item => item.id === checkin.activityId);
+    return `<div class="player-line item"><div><b>${esc(activity ? activity.name : "Unknown activity")}</b><div class="muted">${esc(event ? event.name : "Unknown event")}${checkin.createdAt ? ` · ${esc(checkin.createdAt.slice(0, 10))}` : ""}</div></div><button type="button" class="danger" data-remove-checkin="${esc(checkin.id)}">Remove Activity</button></div>`;
+  }).join("") || `<p class="muted">No activities recorded for this player.</p>`;
+  activityBox.querySelectorAll("[data-remove-checkin]").forEach(button => {
+    button.addEventListener("click", () => removePlayerActivity(button.dataset.removeCheckin));
+  });
+
+  const summary = window.SQV.summarize(data, person);
+  achievementBox.innerHTML = summary.earned.map(({ ach, manual }) =>
+    `<div class="player-line item"><div><b>${esc(ach.badge || "🏅")} ${esc(ach.name)}</b><div class="muted">${manual ? "Admin override" : "Earned by activity rules"}</div></div><button type="button" class="danger" data-remove-achievement="${esc(ach.id)}">Remove Achievement</button></div>`
+  ).join("") || `<p class="muted">No active achievements for this player.</p>`;
+  achievementBox.querySelectorAll("[data-remove-achievement]").forEach(button => {
+    button.addEventListener("click", () => removePlayerAchievement(button.dataset.removeAchievement));
+  });
+}
+
+function addPlayerActivity() {
+  const name = (document.getElementById("newPlayerName").value || selectedPlayerName).trim();
+  const eventId = document.getElementById("playerEvent").value;
+  const activityId = document.getElementById("playerActivity").value;
+  if (!name) return alert("Choose a player or enter a new player name.");
+  if (!eventId || !activityId) return alert("Choose an event and activity.");
+  const activity = data.activities.find(item => item.id === activityId && item.eventId === eventId);
+  if (!activity) return alert("That activity is not available for the selected event.");
+  data.checkins.push({ id: uid(), name, eventId, activityId, createdAt: new Date().toISOString() });
+  selectedPlayerName = name;
+  document.getElementById("newPlayerName").value = "";
+  save(); renderAll();
+}
+
+function removePlayerActivity(checkinId) {
+  data.checkins = data.checkins.filter(checkin => checkin.id !== checkinId);
+  save(); renderAll();
+}
+
+function addPlayerAchievement() {
+  const achievementId = document.getElementById("playerAchievementSelect").value;
+  if (!selectedPlayerName) return alert("Choose a player first.");
+  if (!achievementId) return alert("Choose an achievement.");
+  const achievement = data.achievements.find(item => item.id === achievementId && !item.archived);
+  if (!achievement) return alert("That achievement is not available.");
+  const existing = data.playerAchievements.find(record => normName(record.playerName) === normName(selectedPlayerName) && record.achievementId === achievementId);
+  if (existing) { existing.earned = true; existing.updatedAt = new Date().toISOString(); }
+  else data.playerAchievements.push({ id: uid(), playerName: selectedPlayerName, achievementId, earned: true, updatedAt: new Date().toISOString() });
+  save(); renderAll();
+}
+
+function removePlayerAchievement(achievementId) {
+  const existing = data.playerAchievements.find(record => normName(record.playerName) === normName(selectedPlayerName) && record.achievementId === achievementId);
+  if (existing) { existing.earned = false; existing.updatedAt = new Date().toISOString(); }
+  else data.playerAchievements.push({ id: uid(), playerName: selectedPlayerName, achievementId, earned: false, updatedAt: new Date().toISOString() });
+  save(); renderAll();
+}
+
+function deletePlayerProfile() {
+  if (!selectedPlayerName) return;
+  const name = selectedPlayerName;
+  const key = normName(name);
+  const checkinCount = data.checkins.filter(checkin => normName(checkin.name) === key).length;
+  const overrideCount = data.playerAchievements.filter(record => normName(record.playerName) === key).length;
+  const message = `Permanently delete ${name}'s profile, including ${checkinCount} activity record(s) and ${overrideCount} achievement override(s)? This cannot be undone.`;
+  if (!confirm(message)) return;
+  data.checkins = data.checkins.filter(checkin => normName(checkin.name) !== key);
+  data.playerAchievements = data.playerAchievements.filter(record => normName(record.playerName) !== key);
+  selectedPlayerName = "";
+  document.getElementById("newPlayerName").value = "";
+  save(); renderAll();
+}
+
+/* ---------- RENDER ---------- */
+function renderAll() {
+  document.getElementById("activityEvent").innerHTML =
+    data.events.map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("");
+
+  document.getElementById("eventList").innerHTML = data.events.map(e => `
+    <div class="item">
+      <b>${esc(e.name)}</b> ${e.date ? `<span class="muted">(${esc(e.date)})</span>` : ""}
+      ${e.series ? `<span class="muted">Series: ${esc(e.series)}</span>` : ""}
+      <div class="muted">${esc(e.description)}</div>
+      <button class="secondary" onclick="editEvent('${e.id}')">Edit</button>
+      <button type="button" class="secondary" data-event-qr="${esc(e.id)}">Download Check-in QR</button>
+      <button class="danger" onclick="deleteEvent('${e.id}')">Delete</button>
+    </div>`).join("") || `<p class="muted">No events yet.</p>`;
+
+  document.querySelectorAll("[data-event-qr]").forEach(button => {
+    button.addEventListener("click", () => downloadEventQR(button.dataset.eventQr));
+  });
+
+  document.getElementById("activityList").innerHTML = data.activities.map(a => {
+    const ev = data.events.find(e => e.id === a.eventId);
+    return `<div class="item">
+      <b>${esc(a.name)}</b> <span class="muted">${esc(ev ? ev.name : "Unknown event")}</span>
+      <div>${a.points} pts</div>
+      <button class="secondary" onclick="editActivity('${a.id}')">Edit</button>
+      <button class="danger" onclick="deleteActivity('${a.id}')">Delete</button>
+    </div>`;
+  }).join("") || `<p class="muted">No activities yet.</p>`;
+
+  document.getElementById("achList").innerHTML = data.achievements.map(a => `
+    <div class="item ${a.archived ? "archived" : ""}">
+      <span style="font-size:20px">${esc(a.badge)}</span> <b>${esc(a.name)}</b>
+      ${a.archived ? `<span class="muted">(archived)</span>` : ""}
+      <span class="muted">+${a.bonus} bonus pts${a.startDate ? ` | from ${esc(a.startDate)}` : ""}${a.endDate ? ` | until ${esc(a.endDate)}` : ""}</span>
+      <div class="muted">${(a.goals || []).map(describeGoal).join(" AND ")}</div>
+      <button class="secondary" onclick="editAchievement('${a.id}')">Edit</button>
+      <button class="secondary" onclick="toggleArchive('${a.id}')">${a.archived ? "Unarchive" : "Archive"}</button>
+      <button class="danger" onclick="deleteAchievement('${a.id}')">Delete</button>
+    </div>`).join("") || `<p class="muted">No achievement definitions yet.</p>`;
+
+  renderGoalBuilder();
+  renderPlayerManager();
+}
+
+if (sessionStorage.getItem("sqv_admin") === "1") showAdmin();
+</script>
+</body>
+</html>

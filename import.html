@@ -1,0 +1,90 @@
+## import.html (one-time import, delete after use)
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Side Quest Village - One-Time Import</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #1d2b3a; color: #f4f1e8; margin: 0; padding: 24px; }
+  h1 { color: #ffd166; margin-top: 0; }
+  .card { background: #2b3f57; border-radius: 10px; padding: 16px; max-width: 640px; margin: 0 auto; }
+  button { background: #ffd166; color: #1d2b3a; border: none; border-radius: 6px; padding: 10px 16px; font-weight: bold; cursor: pointer; font-size: 16px; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .muted { color: #9fb3c8; font-size: 14px; }
+  .ok { color: #06d6a0; font-weight: bold; }
+  .error { color: #ef476f; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>One-Time Import</h1>
+  <p class="muted">This copies the test data saved in <b>this browser</b> (from before the shared database was added) into the shared database. Run it once, in the browser where that test data was created. Records that already exist in the shared database are kept as they are, and matching local records are added or updated.</p>
+  <p id="summary" class="muted"></p>
+  <button id="importBtn" onclick="runImport()">Import local data</button>
+  <p id="result"></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script>
+const LOCAL_KEY = "sideQuestVillage.v2";
+
+function readLocal() {
+  const d = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null") || {};
+  return {
+    events: d.events || [],
+    activities: d.activities || [],
+    achievements: d.achievements || [],
+    checkins: d.checkins || []
+  };
+}
+
+// Local records win over remote records with the same id.
+function mergeById(remote, local) {
+  const map = new Map();
+  remote.forEach(r => map.set(r.id, r));
+  local.forEach(l => map.set(l.id, l));
+  return [...map.values()];
+}
+
+const local = readLocal();
+const counts = k => local[k].length;
+document.getElementById("summary").textContent =
+  `Found in this browser: ${counts("events")} events, ${counts("activities")} activities, ${counts("achievements")} achievements, ${counts("checkins")} check-ins.`;
+if (!counts("events") && !counts("activities") && !counts("achievements") && !counts("checkins")) {
+  document.getElementById("importBtn").disabled = true;
+  document.getElementById("summary").textContent += " Nothing to import.";
+}
+
+async function runImport() {
+  const btn = document.getElementById("importBtn");
+  const result = document.getElementById("result");
+  btn.disabled = true;
+  result.className = "";
+  result.textContent = "Importing...";
+  try {
+    // Load the shared database first so the sync knows what already exists
+    const remote = await SQV_DB.loadAll();
+    const merged = {
+      events: mergeById(remote.events, local.events),
+      activities: mergeById(remote.activities, local.activities),
+      achievements: mergeById(remote.achievements, local.achievements),
+      checkins: mergeById(remote.checkins, local.checkins)
+    };
+    await SQV_DB.syncAll(merged);
+    result.className = "ok";
+    result.textContent = `Done. Shared database now has ${merged.events.length} events, ${merged.activities.length} activities, ${merged.achievements.length} achievements, and ${merged.checkins.length} check-ins. You can delete import.html now.`;
+  } catch (e) {
+    result.className = "error";
+    result.textContent = "Import failed: " + e.message;
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>
+```

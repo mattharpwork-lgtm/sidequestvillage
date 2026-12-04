@@ -1,0 +1,256 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Side Quest Village - Leaderboard</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #1d2b3a url("leaderboard-interior.png") center / cover fixed no-repeat; color: #f4f1e8; margin: 0; padding: 0; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(90deg, rgba(8,17,24,0.12) 0%, rgba(8,17,24,0.18) 48%, rgba(8,17,24,0.35) 100%); }
+  .village-back { position: fixed; top: 14px; left: 14px; z-index: 20; display: inline-flex; align-items: center; justify-content: center; min-width: 168px; min-height: 50px; padding: 10px 18px; background: url("checkin-gold-button.png") center / 100% 100% no-repeat; color: #352415; font: bold 13px "Courier New", monospace; text-decoration: none; text-transform: uppercase; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); transition: transform .12s, filter .12s; }
+  .village-back:hover { color: #352415; text-decoration: none; transform: translateY(-2px); filter: brightness(1.08) drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+  .village-back:focus-visible, select:focus-visible, .leader-tile:focus-visible { outline: 3px solid #fff0bd; outline-offset: 3px; }
+  h2 { color: #fff0bd; padding: 8px 10px; margin: 0 0 16px; text-align: center; text-transform: uppercase; font: bold 16px "Courier New", monospace; background: linear-gradient(#526f49, #344b36); border: 3px solid #392919; box-shadow: inset 0 0 0 2px rgba(255,222,145,.18), 3px 3px 0 rgba(0,0,0,.3); }
+  a { color: #8ecae6; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { position: relative; z-index: 1; width: min(1180px, 92vw); min-height: 100vh; margin: 0 auto; padding: 24px 0; }
+  .brand-home { display: block; width: min(390px, 78vw); margin: 0 auto 10px; }
+  .brand-logo { display: block; width: 100%; height: auto; image-rendering: pixelated; filter: drop-shadow(0 4px 6px rgba(0,0,0,.65)); }
+  .card { background: transparent; border: 44px solid transparent; border-image-source: url("checkin-board-frame.png"); border-image-slice: 8% fill; border-image-width: 44px; border-image-repeat: stretch; border-radius: 0; padding: 22px 24px 28px; margin-bottom: 18px; box-shadow: none; }
+  .muted { color: #cdbf9c; font-size: 13px; }
+  .grow { flex: 1; min-width: 0; }
+  .empty { color: #513c22; font-weight: bold; }
+  .header-links { margin: 0 auto 22px; padding: 7px 12px; width: fit-content; text-align: center; color: #f2e5c5; background: rgba(31,45,34,.82); border-left: 4px solid #d9a747; font-size: 14px; }
+  .leaderboard-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, .78fr); gap: 18px; align-items: start; }
+  .leaderboard-main { min-width: 0; }
+  .year-label { color: #ffdf91; }
+  .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .section-heading h2 { flex: 1; margin: 0; }
+  .month-picker { display: flex; align-items: center; gap: 7px; color: #49351f; font: bold 12px "Courier New", monospace; text-transform: uppercase; }
+  .month-picker select { max-width: 180px; padding: 9px 10px; color: #2b2418; background: rgba(248,233,190,.98); border: 2px solid #93632f; border-left: 5px solid #d9a747; font: bold 13px "Courier New", monospace; }
+  .podium-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .leader-tile { display: flex; min-height: 208px; flex-direction: column; align-items: center; justify-content: center; padding: 18px 12px; border: 4px solid; box-shadow: 4px 5px 0 rgba(0,0,0,.28), inset 0 0 0 2px rgba(255,255,255,.18); color: #302419; text-align: center; transition: transform .12s, filter .12s; }
+  a.leader-tile:hover { text-decoration: none; transform: translateY(-3px); filter: brightness(1.05); }
+  .leader-tile.gold { background: linear-gradient(155deg, #ffe99b, #dca52d 70%, #b77a18); border-color: #8d5d16; }
+  .leader-tile.silver { background: linear-gradient(155deg, #f2f5f5, #b7c0c4 70%, #929da3); border-color: #68747b; }
+  .leader-tile.bronze { background: linear-gradient(155deg, #f4c090, #bd7440 70%, #8d4d2b); border-color: #67391f; }
+  .leader-rank { margin-bottom: 10px; color: #49351f; font: bold 13px "Courier New", monospace; letter-spacing: .08em; }
+  .leader-name { max-width: 100%; overflow-wrap: anywhere; color: #2b2418; font: bold clamp(18px, 2vw, 25px)/1.15 "Courier New", monospace; }
+  .leader-stats { display: flex; justify-content: center; gap: 18px; width: 100%; margin-top: 16px; padding-top: 12px; border-top: 2px solid rgba(54,39,22,.35); }
+  .leader-stats > div { display: flex; flex-direction: column; gap: 3px; }
+  .leader-stats strong { font: bold 21px "Courier New", monospace; }
+  .leader-stats span { font: bold 10px "Courier New", monospace; letter-spacing: .05em; text-transform: uppercase; }
+  .leader-empty { color: #67543c; font: bold 16px "Courier New", monospace; }
+  .recent-row { display: flex; align-items: center; gap: 12px; background: #263d2d; border: 2px solid #75502b; border-left: 6px solid #d9a747; color: #f4f1e8; padding: 10px 12px; margin: 8px 0; }
+  .recent-row .muted { color: #cdbf9c; }
+  .badge-icon { flex: 0 0 36px; font-size: 26px; text-align: center; }
+  .full-row { display: flex; align-items: center; gap: 14px; background: #263d2d; border: 2px solid #75502b; border-left: 6px solid #739454; color: #f4f1e8; padding: 10px 14px; margin: 8px 0; }
+  .full-row:hover { text-decoration: none; background: #304b36; }
+  .full-rank { flex: 0 0 42px; color: #f2e5c5; font: bold 20px "Courier New", monospace; text-align: center; }
+  .full-rank.top1 { color: #ffd166; }
+  .full-rank.top2 { color: #cfd8dc; }
+  .full-rank.top3 { color: #e08e45; }
+  .full-points { color: #b4d995; font: bold 18px "Courier New", monospace; white-space: nowrap; }
+  @media (max-width: 900px) { .leaderboard-layout { grid-template-columns: minmax(0, 1fr); } .leaderboard-layout aside { order: 2; } }
+  @media (max-width: 620px) {
+    body { background-attachment: scroll; background-position: 34% center; }
+    body::before { background: rgba(8,17,24,0.58); }
+    .wrap { width: auto; margin: 0; padding: 80px 16px 16px; }
+    .card { border-width: 36px; border-image-width: 36px; padding: 20px 22px 30px; }
+    .section-heading { align-items: stretch; flex-direction: column; }
+    .month-picker { justify-content: center; }
+    .month-picker select { flex: 1; max-width: none; }
+    .podium-grid { grid-template-columns: 1fr; }
+    .leader-tile { min-height: 168px; }
+  }
+  @media (max-width: 420px) {
+    .card { border-width: 24px; border-image-width: 24px; padding: 16px 16px 24px; }
+  }
+</style>
+</head>
+<body>
+<a class="village-back" href="index.html">Back to Village</a>
+<div class="wrap">
+  <a class="brand-home" href="index.html"><img class="brand-logo" src="side-quest-village-logo.png" alt="Side Quest Village — Rogers Office Edition"></a>
+  <p class="header-links"><a href="profile.html">View player profiles</a> | Event check-in requires the event QR code</p>
+
+  <div class="leaderboard-layout">
+    <main class="leaderboard-main">
+      <section class="card">
+        <h2>Current Year Leaders · <span id="yearLabel" class="year-label"></span></h2>
+        <div id="yearLeaders" class="podium-grid"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-heading">
+          <h2>Monthly Leaders</h2>
+          <label class="month-picker" for="monthSelect">Month
+            <select id="monthSelect" aria-label="Choose month for monthly leaders"></select>
+          </label>
+        </div>
+        <div id="monthLeaders" class="podium-grid"></div>
+      </section>
+
+      <section class="card">
+        <h2>Full Leaderboard</h2>
+        <div id="overall"></div>
+      </section>
+    </main>
+
+    <aside class="card">
+      <h2>Recently Earned</h2>
+      <div id="recent"></div>
+    </aside>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script src="scoring.js"></script>
+<script>
+  const S = window.SQV;
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  let pageData = null;
+
+  function checkinDate(data, checkin) {
+    const event = data.events.find(item => item.id === checkin.eventId);
+    return (event && event.date) || (checkin.createdAt ? checkin.createdAt.slice(0, 10) : "");
+  }
+
+  function formatMonthValue(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  function nextMonthValueStart(value) {
+    const [year, month] = value.split("-").map(Number);
+    const next = new Date(year, month, 1);
+    return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-01`;
+  }
+
+  function periodRankings(data, startDate, endDate) {
+    return S.people(data).map(person => {
+      const summary = S.summarize(data, person);
+      const periodCheckins = person.checkins.filter(checkin => {
+        const date = checkinDate(data, checkin);
+        return date >= startDate && date < endDate;
+      });
+      const activityPoints = periodCheckins.reduce((total, checkin) => {
+        const activity = data.activities.find(item => item.id === checkin.activityId);
+        return total + (activity ? activity.points : 0);
+      }, 0);
+      const achievements = summary.earned.filter(({ result }) => {
+        const date = String(result.earnedAt || "").slice(0, 10);
+        return date >= startDate && date < endDate;
+      });
+      const bonusPoints = achievements.reduce((total, item) => total + (item.ach.bonus || 0), 0);
+      return {
+        name: person.name,
+        points: activityPoints + bonusPoints,
+        achievementCount: achievements.length,
+        hasPeriodActivity: periodCheckins.length > 0 || achievements.length > 0
+      };
+    })
+      .filter(person => person.hasPeriodActivity)
+      .sort((a, b) => b.points - a.points || b.achievementCount - a.achievementCount || a.name.localeCompare(b.name));
+  }
+
+  function renderPodium(containerId, rankings) {
+    const container = document.getElementById(containerId);
+    const medals = ["gold", "silver", "bronze"];
+    const labels = ["GOLD", "SILVER", "BRONZE"];
+    const leaders = rankings.slice(0, 3);
+    container.innerHTML = medals.map((medal, index) => {
+      const leader = leaders[index];
+      if (!leader) {
+        return `<div class="leader-tile ${medal}"><div class="leader-rank">#${index + 1} · ${labels[index]}</div><div class="leader-empty">Open spot</div><div class="muted">No leader yet</div></div>`;
+      }
+      return `<a href="profile.html#/person/${encodeURIComponent(leader.name)}" class="leader-tile ${medal}">
+        <div class="leader-rank">#${index + 1} · ${labels[index]}</div>
+        <div class="leader-name">${esc(leader.name)}</div>
+        <div class="leader-stats">
+          <div><strong>${leader.points}</strong><span>Points this period</span></div>
+          <div><strong>${leader.achievementCount}</strong><span>Achievements</span></div>
+        </div>
+      </a>`;
+    }).join("");
+  }
+
+  function populateMonthOptions() {
+    const select = document.getElementById("monthSelect");
+    const now = new Date();
+    const currentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const options = [];
+    for (let offset = 0; offset < 12; offset++) {
+      const month = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - offset, 1);
+      options.push(`<option value="${formatMonthValue(month)}">${month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</option>`);
+    }
+    select.innerHTML = options.join("");
+    select.value = formatMonthValue(currentMonth);
+  }
+
+  function renderYearLeaders(data) {
+    const year = new Date().getFullYear();
+    document.getElementById("yearLabel").textContent = year;
+    renderPodium("yearLeaders", periodRankings(data, `${year}-01-01`, `${year + 1}-01-01`));
+  }
+
+  function renderMonthlyLeaders(data) {
+    const value = document.getElementById("monthSelect").value || formatMonthValue(new Date());
+    renderPodium("monthLeaders", periodRankings(data, `${value}-01`, nextMonthValueStart(value)));
+  }
+
+  function renderFullLeaderboard(data) {
+    const ranked = S.people(data)
+      .map(person => ({ person, summary: S.summarize(data, person) }))
+      .sort((a, b) => b.summary.points - a.summary.points || b.summary.earned.length - a.summary.earned.length || a.person.name.localeCompare(b.person.name));
+    document.getElementById("overall").innerHTML = ranked.map(({ person, summary }, index) => `
+      <a href="profile.html#/person/${encodeURIComponent(person.name)}" class="full-row">
+        <div class="full-rank ${index === 0 ? "top1" : index === 1 ? "top2" : index === 2 ? "top3" : ""}">${index + 1}</div>
+        <div class="grow"><b>${esc(person.name)}</b>
+          <div class="muted">${summary.earned.length} achievement${summary.earned.length === 1 ? "" : "s"} | ${summary.eventCount} event${summary.eventCount === 1 ? "" : "s"}</div>
+        </div>
+        <div class="full-points">${summary.points} pts</div>
+      </a>`).join("") || `<p class="empty">No players yet. Check in to appear on the leaderboard.</p>`;
+  }
+
+  function renderRecentAchievements(data) {
+    const recent = [];
+    S.people(data).forEach(person => {
+      const summary = S.summarize(data, person);
+      summary.earned.forEach(({ ach, result }) => recent.push({ name: person.name, ach, at: result.earnedAt }));
+    });
+    recent.sort((a, b) => b.at.localeCompare(a.at));
+    document.getElementById("recent").innerHTML = recent.slice(0, 10).map(item => `
+      <a href="profile.html#/person/${encodeURIComponent(item.name)}" class="recent-row">
+        <div class="badge-icon">${esc(item.ach.badge)}</div>
+        <div class="grow"><b>${esc(item.name)}</b> earned <b>${esc(item.ach.name)}</b>
+          <div class="muted">${esc(item.at.slice(0, 10))} | +${item.ach.bonus} bonus pts</div>
+        </div>
+      </a>`).join("") || `<p class="empty">No achievements earned yet.</p>`;
+  }
+
+  async function render() {
+    try {
+      pageData = await window.SQV_DB.loadAll();
+    } catch (error) {
+      const message = `<p class="empty">Could not load from the shared database: ${esc(error.message)}</p>`;
+      document.getElementById("yearLeaders").innerHTML = message;
+      document.getElementById("monthLeaders").innerHTML = message;
+      document.getElementById("overall").innerHTML = message;
+      document.getElementById("recent").innerHTML = message;
+      return;
+    }
+    populateMonthOptions();
+    renderYearLeaders(pageData);
+    renderMonthlyLeaders(pageData);
+    renderFullLeaderboard(pageData);
+    renderRecentAchievements(pageData);
+    document.getElementById("monthSelect").addEventListener("change", () => renderMonthlyLeaders(pageData));
+  }
+
+  render();
+</script>
+</body>
+</html>

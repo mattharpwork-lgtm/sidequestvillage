@@ -1,0 +1,162 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Side Quest Village - Profiles</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #1d2b3a url("profile-interior.png") center / cover fixed no-repeat; color: #f4f1e8; margin: 0; padding: 0; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(90deg, rgba(8,17,24,0.04) 0%, rgba(8,17,24,0.04) 48%, rgba(8,17,24,0.30) 62%, rgba(8,17,24,0.40) 100%); }
+  .village-back { position: fixed; top: 14px; left: 14px; z-index: 20; display: inline-flex; align-items: center; justify-content: center; min-width: 168px; min-height: 50px; padding: 10px 18px; background: url("checkin-gold-button.png") center / 100% 100% no-repeat; color: #352415; font: bold 13px "Courier New", monospace; text-decoration: none; text-transform: uppercase; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); transition: transform .12s, filter .12s; }
+  .village-back:hover { color: #352415; text-decoration: none; transform: translateY(-2px); filter: brightness(1.08) drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+  .village-back:focus-visible { outline: 3px solid #fff0bd; outline-offset: 3px; }
+  h1 { color: #fff0bd; margin-top: 0; }
+  h2 { color: #fff0bd; margin: 0 0 8px; padding: 8px 10px; text-align: center; text-transform: uppercase; font: bold 16px "Courier New", monospace; background: linear-gradient(#526f49, #344b36); border: 3px solid #392919; box-shadow: inset 0 0 0 2px rgba(255,222,145,.18), 3px 3px 0 rgba(0,0,0,.3); }
+  h3 { color: #4b351e; margin: 20px 0 8px; font-size: 16px; }
+  #view > h1 { color: #fff0bd; padding: 10px 12px; text-align: center; text-transform: uppercase; font: bold 18px "Courier New", monospace; background: linear-gradient(#946638, #684321); border: 4px solid #372316; box-shadow: inset 0 0 0 2px #c89b51, 4px 4px 0 rgba(0,0,0,.28); }
+  #view > .muted { color: #f2e5c5; }
+  a { color: #8ecae6; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { position: relative; z-index: 1; width: min(760px, 48vw); min-height: 100vh; margin: 0 4vw 0 auto; padding: 24px 0; }
+  .brand-home { display: block; width: min(350px, 78%); margin: 0 0 12px; }
+  .brand-logo { display: block; width: 100%; height: auto; image-rendering: pixelated; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+  .card { background: transparent; border: 44px solid transparent; border-image-source: url("checkin-board-frame.png"); border-image-slice: 8% fill; border-image-width: 44px; border-image-repeat: stretch; border-radius: 0; padding: 22px 24px 28px; margin-bottom: 16px; box-shadow: none; }
+  .muted { color: #6f5d3a; font-size: 13px; }
+  .person { display: flex; justify-content: space-between; align-items: center; background: #263d2d; color: #f4f1e8; border: 2px solid #75502b; border-left: 6px solid #d9a747; border-radius: 0; padding: 12px 14px; margin: 8px 0; }
+  .person .muted, .item .muted, .badge .muted { color: #cdbf9c; }
+  .badges { display: flex; flex-wrap: wrap; gap: 12px; }
+  .badge { background: #263d2d; color: #f4f1e8; border: 3px solid #d9a747; border-radius: 0; padding: 12px; width: 150px; text-align: center; box-shadow: 3px 3px 0 rgba(0,0,0,.22); }
+  .badge .icon { font-size: 34px; }
+  .badge .name { font-weight: bold; margin-top: 4px; }
+  .badge .pts { color: #b4d995; font-size: 13px; }
+  .locked { opacity: 0.5; border-color: #8c805d; }
+  .stat { display: inline-block; margin-right: 24px; }
+  .stat b { font-size: 26px; color: #4b351e; display: block; }
+  .item { color: #f4f1e8; background: #263d2d; border: 2px solid #75502b; border-left: 6px solid #739454; border-radius: 0; padding: 8px 12px; margin: 6px 0; }
+  .search { width: 100%; box-sizing: border-box; padding: 12px 15px; border-radius: 0; border: 2px solid #93632f; border-left: 6px solid #739454; background: rgba(248,233,190,.96); color: #2b2418; font: bold 15px "Courier New", monospace; box-shadow: 3px 3px 0 rgba(53,34,17,.18); margin-bottom: 12px; }
+  @media (max-width: 760px) {
+    body { background-attachment: scroll; background-position: 34% center; }
+    body::before { background: rgba(8,17,24,0.56); }
+    .wrap { width: auto; margin: 0; padding: 80px 16px 16px; }
+    .card { border-width: 36px; border-image-width: 36px; padding: 20px 22px 30px; }
+  }
+  @media (max-width: 420px) {
+    .card { border-width: 24px; border-image-width: 24px; padding: 16px 16px 24px; }
+  }
+</style>
+</head>
+<body>
+<a class="village-back" href="index.html">Back to Village</a>
+<div class="wrap">
+  <a class="brand-home" href="index.html"><img class="brand-logo" src="side-quest-village-logo.png" alt="Side Quest Village — Rogers Office Edition"></a>
+  <p><a href="#/">&larr; All players</a></p>
+  <div id="view"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script src="scoring.js"></script>
+<script>
+let data = { events: [], activities: [], achievements: [], playerAchievements: [], checkins: [] };
+
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+const S = window.SQV;
+
+function route() {
+  const hash = location.hash || "#/";
+  if (hash.startsWith("#/person/")) {
+    renderPerson(decodeURIComponent(hash.slice("#/person/".length)));
+  } else {
+    renderIndex();
+  }
+}
+
+function renderIndex() {
+  const list = S.people(data).map(p => ({ p, s: S.summarize(data, p) }))
+    .sort((a, b) => b.s.points - a.s.points || a.p.name.localeCompare(b.p.name));
+  document.getElementById("view").innerHTML = `
+    <h1>Player Profiles</h1>
+    <p class="muted">Click a name to see achievements and points.</p>
+    <input class="search" id="search" placeholder="Search by name..." oninput="filterPeople(this.value)">
+    <div id="people">${list.map(({ p, s }) => `
+      <a href="#/person/${encodeURIComponent(p.name)}" class="person" data-name="${esc(S.norm(p.name))}">
+        <div><b>${esc(p.name)}</b><div class="muted">${s.earned.length} achievement${s.earned.length === 1 ? "" : "s"} | ${s.eventCount} event${s.eventCount === 1 ? "" : "s"}</div></div>
+        <b style="color:#ffd166">${s.points} pts</b>
+      </a>`).join("") || `<p class="muted">No check-ins yet.</p>`}
+    </div>`;
+}
+
+function filterPeople(q) {
+  const term = S.norm(q);
+  document.querySelectorAll("#people .person").forEach(el => {
+    el.style.display = el.dataset.name.includes(term) ? "" : "none";
+  });
+}
+
+function renderPerson(name) {
+  const person = S.people(data).find(p => S.norm(p.name) === S.norm(name));
+  if (!person) {
+    document.getElementById("view").innerHTML = `<h1>Player not found</h1><p class="muted">No check-ins for "${esc(name)}" yet.</p>`;
+    return;
+  }
+  const s = S.summarize(data, person);
+  const earnedIds = new Set(s.earned.map(x => x.ach.id));
+  const locked = data.achievements.filter(a => !a.archived && !earnedIds.has(a.id));
+
+  const earnedHtml = s.earned.map(({ ach, result }) => `
+    <div class="badge" title="${esc(ach.description || "")}">
+      <div class="icon">${esc(ach.badge)}</div>
+      <div class="name">${esc(ach.name)}</div>
+      <div class="pts">+${ach.bonus} pts</div>
+      <div class="muted">${esc(result.earnedAt.slice(0, 10))}</div>
+    </div>`).join("") || `<p class="muted">No achievements yet. Check in to earn some!</p>`;
+
+  const lockedHtml = locked.map(ach => `
+    <div class="badge locked" title="${esc(ach.description || "")}">
+      <div class="icon">${esc(ach.badge)}</div>
+      <div class="name">${esc(ach.name)}</div>
+      <div class="muted">Not yet earned</div>
+    </div>`).join("");
+
+  const historyHtml = [...person.checkins].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(c => {
+    const ev = data.events.find(e => e.id === c.eventId);
+    const act = data.activities.find(a => a.id === c.activityId);
+    return `<div class="item"><b>${esc(act ? act.name : "Unknown")}</b> <span class="muted">${esc(ev ? ev.name : "Unknown event")}${act ? " | " + act.points + " pts" : ""}</span></div>`;
+  }).join("");
+
+  document.getElementById("view").innerHTML = `
+    <div class="card">
+      <h2>${esc(person.name)}</h2>
+      <div style="margin-top:12px;">
+        <span class="stat"><b>${s.points}</b>total points</span>
+        <span class="stat"><b>${s.earned.length}</b>achievements</span>
+        <span class="stat"><b>${s.eventCount}</b>events</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Achievements</h3>
+      <div class="badges">${earnedHtml}</div>
+      ${locked.length ? `<h3>Still to unlock</h3><div class="badges">${lockedHtml}</div>` : ""}
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Activity history</h3>
+      ${historyHtml || `<p class="muted">No activities yet.</p>`}
+    </div>`;
+}
+
+async function init() {
+  try {
+    data = await SQV_DB.loadAll();
+  } catch (e) {
+    document.getElementById("view").innerHTML = `<p class="muted">Could not load from the shared database: ${esc(e.message)}</p>`;
+    return;
+  }
+  window.addEventListener("hashchange", route);
+  route();
+}
+init();
+</script>
+</body>
+</html>
