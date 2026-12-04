@@ -79,6 +79,19 @@
     return out;
   }
 
+  async function loadUpcomingEvents(today, limit = 3) {
+    if (!client) throw new Error("Supabase is not configured. Edit config.js.");
+    const maxResults = Math.max(1, Math.min(10, Number(limit) || 3));
+    const { data: rows, error } = await client.from(TABLES.events.table)
+      .select("id,name,date,series,description")
+      .gte("date", today)
+      .order("date", { ascending: true })
+      .order("name", { ascending: true })
+      .limit(maxResults);
+    if (error) throw error;
+    return (rows || []).map(row => fromRow("events", row));
+  }
+
   // Writes differences between "data" and the last synced state.
   async function syncAll(data) {
     if (!client) throw new Error("Supabase is not configured. Edit config.js.");
@@ -106,5 +119,5 @@
     }
   }
 
-  window.SQV_DB = { loadAll, syncAll, isConfigured: () => !!client };
+  window.SQV_DB = { loadAll, loadUpcomingEvents, syncAll, isConfigured: () => !!client };
 })();

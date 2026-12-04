@@ -36,15 +36,25 @@
   .leaderboard { left: 85%; top: 24%; width: 24%; height: 40%; }
   .admin       { left: 87%; top: 79%; width: 25%; height: 38%; }
 
+  .upcoming-events { position: absolute; left: max(16px, 2vw); bottom: 62px; width: min(360px, 32vw); max-height: min(36vh, 300px); overflow: auto; overscroll-behavior: contain; padding: 14px 16px; color: #fff3c4; background: rgba(29,44,31,.94); border: 3px solid #3a2a14; box-shadow: 0 4px 0 rgba(0,0,0,.28); font-family: "Courier New", monospace; }
+  .upcoming-events h2 { margin: 0 0 8px; color: #ffdf91; font-size: 15px; text-transform: uppercase; letter-spacing: .05em; }
+  .upcoming-event { padding: 9px 0; border-top: 1px solid rgba(255,243,196,.28); }
+  .upcoming-event:first-child { border-top: 0; padding-top: 0; }
+  .upcoming-event h3 { margin: 0 0 3px; color: #fff3c4; font-size: 14px; line-height: 1.2; }
+  .upcoming-event-date { margin-bottom: 4px; color: #ffdf91; font: bold 11px Arial, sans-serif; }
+  .upcoming-event-description { color: #eee4c5; font: 12px/1.35 Arial, sans-serif; overflow-wrap: anywhere; }
+  .upcoming-empty { margin: 0; color: #eee4c5; font: 12px/1.4 Arial, sans-serif; }
+
   .note { position: fixed; z-index: 3; left: 50%; bottom: 18px; transform: translateX(-50%); width: max-content; max-width: 92vw; text-align: center; color: #fff3c4; font-size: 13px; margin: 0; padding: 7px 12px; background: rgba(29,44,31,.82); border: 2px solid #3a2a14; box-shadow: 0 3px 0 rgba(0,0,0,.24); }
   footer { display: none; }
 
   @media (max-width: 760px) {
     header { width: min(360px, 82vw); top: 8px; }
-    .village { position: relative; inset: auto; width: 100vw; height: auto; min-height: 100vh; min-height: 100svh; display: grid; gap: 10px; justify-items: center; align-content: start; padding: 150px 12px 84px; }
+    .village { position: relative; inset: auto; width: 100vw; height: auto; min-height: 100vh; min-height: 100svh; display: grid; gap: 10px; justify-items: center; align-content: start; padding: 150px 12px 112px; }
     .hotspot { position: relative; left: auto !important; top: auto !important; transform: none; width: min(86vw, 420px); height: auto; min-height: 76px; background: rgba(19,35,25,.18); padding-bottom: 0; }
     .hotspot:hover, .hotspot:focus-visible { transform: none; }
     .hotspot.locked:hover, .hotspot.locked:focus-visible { transform: none; }
+    .upcoming-events { position: relative; left: auto; bottom: auto; width: min(86vw, 420px); max-height: none; justify-self: center; }
     .sign { width: 100%; }
     .note { bottom: 8px; font-size: 11px; }
   }
@@ -74,10 +84,70 @@
     <div class="sign"><b>Quest Master's Office</b><span>Admins only</span></div>
     <div class="lock">&#128274;</div>
   </a>
+
+  <section class="upcoming-events" aria-labelledby="upcomingTitle">
+    <h2 id="upcomingTitle">Upcoming Events</h2>
+    <div id="upcomingList" role="status" aria-live="polite"><p class="upcoming-empty">Loading upcoming events...</p></div>
+  </section>
 </div>
 
 <p class="note">Tap a building to explore. Scan an event QR code to enter the Check-In Hall.</p>
 <footer>Side Quest Village | Culture Committee</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script>
+function localDateKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function formatEventDate(value) {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
+  });
+}
+
+function showUpcomingMessage(text) {
+  const list = document.getElementById('upcomingList');
+  list.textContent = '';
+  const message = document.createElement('p');
+  message.className = 'upcoming-empty';
+  message.textContent = text;
+  list.appendChild(message);
+}
+
+async function loadUpcomingEvents() {
+  try {
+    const events = await window.SQV_DB.loadUpcomingEvents(localDateKey(new Date()), 3);
+    if (!events.length) {
+      showUpcomingMessage('No upcoming events have been scheduled.');
+      return;
+    }
+    const list = document.getElementById('upcomingList');
+    list.textContent = '';
+    events.forEach(event => {
+      const article = document.createElement('article');
+      article.className = 'upcoming-event';
+      const title = document.createElement('h3');
+      title.textContent = event.name || 'Untitled event';
+      const date = document.createElement('div');
+      date.className = 'upcoming-event-date';
+      date.textContent = formatEventDate(event.date);
+      const description = document.createElement('div');
+      description.className = 'upcoming-event-description';
+      description.textContent = String(event.description || '').trim() || 'Details to come.';
+      article.append(title, date, description);
+      list.appendChild(article);
+    });
+  } catch (error) {
+    showUpcomingMessage('Upcoming events are unavailable right now.');
+  }
+}
+
+loadUpcomingEvents();
+</script>
 
 </body>
 </html>
