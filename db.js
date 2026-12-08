@@ -92,6 +92,53 @@
     return (rows || []).map(row => fromRow("events", row));
   }
 
+  async function loadPlayerProfiles() {
+    if (!client) throw new Error("Supabase is not configured. Edit config.js.");
+    const { data: rows, error } = await client.from("player_profiles")
+      .select("player_key,player_name,avatar_config,updated_at")
+      .order("player_name", { ascending: true });
+    if (error) throw error;
+    return rows || [];
+  }
+
+  async function loadPlayerProfileForEdit(playerKey) {
+    if (!client) throw new Error("Supabase is not configured. Edit config.js.");
+    const { data: row, error } = await client.from("player_profiles")
+      .select("player_key,player_name,pin_hash,avatar_config,updated_at")
+      .eq("player_key", playerKey)
+      .maybeSingle();
+    if (error) throw error;
+    return row || null;
+  }
+
+  function playerProfileRow(profile) {
+    return {
+      player_key: profile.player_key,
+      player_name: profile.player_name,
+      pin_hash: profile.pin_hash,
+      avatar_config: profile.avatar_config || {},
+      updated_at: new Date().toISOString()
+    };
+  }
+
+  async function createPlayerProfile(profile) {
+    if (!client) throw new Error("Supabase is not configured. Edit config.js.");
+    const { error } = await client.from("player_profiles").insert(playerProfileRow(profile));
+    if (error) throw error;
+  }
+
+  async function savePlayerProfile(profile) {
+    if (!client) throw new Error("Supabase is not configured. Edit config.js.");
+    const { error } = await client.from("player_profiles").upsert(playerProfileRow(profile), { onConflict: "player_key" });
+    if (error) throw error;
+  }
+
+  async function deletePlayerProfile(playerKey) {
+    if (!client) throw new Error("Supabase is not configured. Edit config.js.");
+    const { error } = await client.rpc("delete_player_profile", { p_player_key: playerKey });
+    if (error) throw error;
+  }
+
   // Writes differences between "data" and the last synced state.
   async function syncAll(data) {
     if (!client) throw new Error("Supabase is not configured. Edit config.js.");
@@ -119,5 +166,5 @@
     }
   }
 
-  window.SQV_DB = { loadAll, loadUpcomingEvents, syncAll, isConfigured: () => !!client };
+  window.SQV_DB = { loadAll, loadUpcomingEvents, loadPlayerProfiles, loadPlayerProfileForEdit, createPlayerProfile, savePlayerProfile, deletePlayerProfile, syncAll, isConfigured: () => !!client };
 })();

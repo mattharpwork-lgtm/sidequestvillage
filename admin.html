@@ -191,6 +191,7 @@ const ADMIN_PASSWORD = "CC2026";
 let data = { events: [], activities: [], achievements: [], playerAchievements: [], checkins: [] };
 let goals = []; // goals currently being edited in the builder
 let selectedPlayerName = "";
+let playerProfiles = [];
 let pendingSave = Promise.resolve(true);
 
 // Writes changes to the shared Supabase database (see db.js)
@@ -244,6 +245,7 @@ async function showAdmin() {
   document.getElementById("admin").classList.remove("hidden");
   try {
     data = await SQV_DB.loadAll();
+    playerProfiles = await SQV_DB.loadPlayerProfiles();
   } catch (e) {
     sessionStorage.removeItem("sqv_admin");
     document.getElementById("admin").classList.add("hidden");
@@ -522,7 +524,12 @@ function renderPlayerActivityOptions() {
 
 function renderPlayerManager() {
   const select = document.getElementById("playerSelect");
-  const people = window.SQV.people(data).sort((a, b) => a.name.localeCompare(b.name));
+  const peopleByName = new Map(window.SQV.people(data).map(person => [normName(person.name), person]));
+  playerProfiles.forEach(profile => {
+    const key = normName(profile.player_name);
+    if (key && !peopleByName.has(key)) peopleByName.set(key, { name: profile.player_name, checkins: [] });
+  });
+  const people = [...peopleByName.values()].sort((a, b) => a.name.localeCompare(b.name));
   const currentKey = normName(selectedPlayerName || select.value);
   const selected = people.find(person => normName(person.name) === currentKey);
   select.innerHTML = `<option value="">Choose a player...</option>` + people.map(person =>
@@ -559,7 +566,9 @@ function renderPlayerDetails() {
   const activityBox = document.getElementById("playerActivityList");
   const achievementBox = document.getElementById("playerAchievementList");
   if (!selectedPlayerName) { activityBox.innerHTML = ""; achievementBox.innerHTML = ""; return; }
-  const person = window.SQV.people(data).find(item => normName(item.name) === normName(selectedPlayerName));
+  const person = window.SQV.people(data).find(item => normName(item.name) === normName(selectedPlayerName))
+    || (playerProfiles.some(profile => normName(profile.player_name) === normName(selectedPlayerName))
+      ? { name: selectedPlayerName, checkins: [] } : null);
   if (!person) return;
   const checkins = [...person.checkins].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   activityBox.innerHTML = checkins.map(checkin => {
@@ -618,19 +627,34 @@ function removePlayerAchievement(achievementId) {
   save(); renderAll();
 }
 
-function deletePlayerProfile() {
+async function deletePlayerProfile() {
   if (!selectedPlayerName) return;
   const name = selectedPlayerName;
   const key = normName(name);
   const checkinCount = data.checkins.filter(checkin => normName(checkin.name) === key).length;
   const overrideCount = data.playerAchievements.filter(record => normName(record.playerName) === key).length;
-  const message = `Permanently delete ${name}'s profile, including ${checkinCount} activity record(s) and ${overrideCount} achievement override(s)? This cannot be undone.`;
+  const message = `Permanently delete ${name}'s player card, saved avatar and PIN, plus ${checkinCount} activity record(s) and ${overrideCount} achievement override(s)? This cannot be undone.`;
   if (!confirm(message)) return;
-  data.checkins = data.checkins.filter(checkin => normName(checkin.name) !== key);
-  data.playerAchievements = data.playerAchievements.filter(record => normName(record.playerName) !== key);
-  selectedPlayerName = "";
-  document.getElementById("newPlayerName").value = "";
-  save(); renderAll();
+  try {
+    if (!await pendingSave) throw new Error("Resolve the pending database save before deleting this player.");
+    await SQV_DB.deletePlayerProfile(key);
+    data.checkins = data.checkins.filter(checkin => normName(checkin.name) !== key);
+    data.playerAchievements = data.playerAchievements.filter(record => normName(record.playerName) !== key);
+    playerProfiles = playerProfiles.filter(profile => normName(profile.player_name) !== key);
+    selectedPlayerName = "";
+    document.getElementById("newPlayerName").value = "";
+    renderAll();
+    try {
+      data = await SQV_DB.loadAll();
+      playerProfiles = await SQV_DB.loadPlayerProfiles();
+      renderAll();
+    } catch (refreshError) {
+      alert("The player was deleted, but the page could not refresh: " + refreshError.message);
+    }
+  } catch (error) {
+    alert("Could not delete this player: " + error.message);
+    renderAll();
+  }
 }
 
 /* ---------- RENDER ---------- */
