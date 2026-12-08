@@ -104,11 +104,12 @@ const norm = S.norm;
 const AVATAR_OPTIONS = {
   skin: { light: 'Light', warm: 'Warm', brown: 'Brown', deep: 'Deep' },
   hair: { dark: 'Dark brown', chestnut: 'Chestnut', gold: 'Golden', auburn: 'Auburn', silver: 'Silver' },
-  hairStyle: { short: 'Short', long: 'Long', curly: 'Curly' },
+  presentation: { girl: 'Girl', boy: 'Boy', neutral: 'Neutral' },
+  hairStyle: { short: 'Short', shoulder: 'Shoulder-length', long: 'Long', waistLength: 'Waist-length', wavy: 'Wavy', curly: 'Curly', braid: 'Braid', twinBraids: 'Twin braids', ponytail: 'Ponytail', bun: 'Bun' },
   facialHair: { none: 'None', mustache: 'Mustache', beard: 'Beard' },
   outfit: { teal: 'Teal', blue: 'Blue', green: 'Forest green', purple: 'Purple', amber: 'Amber' },
   background: { sky: 'Village sky', cream: 'Parchment', rose: 'Rose', lilac: 'Lilac', mint: 'Mint' },
-  accessory: { none: 'None', glasses: 'Glasses', crown: 'Tiny crown', flower: 'Flower' }
+  accessory: { none: 'None', glasses: 'Glasses', crown: 'Tiny crown', flower: 'Flower', bow: 'Hair bow', scarf: 'Scarf', headband: 'Headband', sunglasses: 'Sunglasses', backpack: 'Backpack', starPin: 'Star pin', earrings: 'Earrings', cap: 'Cap', springBunny: 'Spring — Bunny ears', springBlossom: 'Spring — Blossom crown', summerPartyHat: 'Summer — Party hat', summerSunHat: 'Summer — Sun hat', autumnPumpkin: 'Autumn — Pumpkin badge', autumnWitchHat: 'Autumn — Witch hat', winterSantaHat: 'Winter — Santa hat', winterSnowflake: 'Winter — Snowflake' }
 };
 const AVATAR_COLORS = {
   skin: { light: '#f5d8b7', warm: '#e7b582', brown: '#ba8055', deep: '#805238' },
@@ -116,7 +117,7 @@ const AVATAR_COLORS = {
   outfit: { teal: '#3d8c87', blue: '#4d71a6', green: '#5c824c', purple: '#8060a0', amber: '#c47d35' },
   background: { sky: '#a9d7d4', cream: '#f4e4b7', rose: '#d9abb2', lilac: '#c7b8df', mint: '#b9d49b' }
 };
-const DEFAULT_AVATAR = { skin: 'warm', hair: 'chestnut', hairStyle: 'short', facialHair: 'none', outfit: 'teal', background: 'sky', accessory: 'none' };
+const DEFAULT_AVATAR = { skin: 'warm', hair: 'chestnut', presentation: 'neutral', hairStyle: 'short', facialHair: 'none', outfit: 'teal', background: 'sky', accessory: 'none' };
 let playerProfiles = [];
 let profileEditContext = null;
 let pendingEditName = '';
@@ -131,7 +132,7 @@ function cleanAvatarConfig(raw = {}) {
   return config;
 }
 
-function avatarSvg(raw = {}) {
+function avatarSvgLegacy(raw = {}) {
   const config = cleanAvatarConfig(raw);
   const skin = AVATAR_COLORS.skin[config.skin];
   const hair = AVATAR_COLORS.hair[config.hair];
@@ -166,6 +167,84 @@ function avatarSvg(raw = {}) {
     <rect x='43' y='24' width='6' height='10' fill='${skin}'/>
     <rect x='19' y='15' width='26' height='28' fill='${skin}'/>
     ${curlyHair}
+    <rect x='25' y='27' width='3' height='3' fill='#33261f'/>
+    <rect x='36' y='27' width='3' height='3' fill='#33261f'/>
+    <rect x='31' y='31' width='2' height='4' fill='#9e6747'/>
+    ${facialHair}
+    <rect x='29' y='39' width='6' height='2' fill='#8c4540'/>
+    <rect x='28' y='44' width='8' height='5' fill='#f4e4b7'/>
+    ${accessory}
+  </svg>`;
+}
+
+const ACCESSORY_SPRITES = {
+  glasses: `<rect x='22' y='25' width='10' height='7' fill='none' stroke='#35251e' stroke-width='2'/><rect x='33' y='25' width='10' height='7' fill='none' stroke='#35251e' stroke-width='2'/><rect x='31' y='27' width='3' height='2' fill='#35251e'/>`,
+  crown: `<rect x='22' y='5' width='20' height='4' fill='#e6b943'/><rect x='24' y='1' width='4' height='6' fill='#e6b943'/><rect x='30' y='0' width='4' height='7' fill='#e6b943'/><rect x='36' y='1' width='4' height='6' fill='#e6b943'/>`,
+  flower: `<rect x='43' y='14' width='4' height='4' fill='#f4a7b9'/><rect x='39' y='18' width='4' height='4' fill='#f4a7b9'/><rect x='47' y='18' width='4' height='4' fill='#f4a7b9'/><rect x='43' y='22' width='4' height='4' fill='#f4a7b9'/><rect x='43' y='18' width='4' height='4' fill='#e6b943'/>`,
+  bow: `<rect x='14' y='16' width='6' height='5' fill='#d85b83'/><rect x='20' y='14' width='5' height='5' fill='#f4a7b9'/><rect x='20' y='19' width='5' height='5' fill='#f4a7b9'/><rect x='19' y='18' width='3' height='3' fill='#e6b943'/>`,
+  scarf: `<rect x='25' y='43' width='14' height='4' fill='#d85b55'/><rect x='35' y='44' width='5' height='12' fill='#d85b55'/><rect x='35' y='53' width='5' height='3' fill='#f2d48d'/>`,
+  headband: `<rect x='20' y='14' width='24' height='3' fill='#e6b943'/><rect x='21' y='13' width='22' height='2' fill='#f2d48d'/>`,
+  sunglasses: `<rect x='22' y='25' width='10' height='7' fill='#2e3c4b' stroke='#1f2832' stroke-width='2'/><rect x='33' y='25' width='10' height='7' fill='#2e3c4b' stroke='#1f2832' stroke-width='2'/><rect x='31' y='27' width='3' height='2' fill='#1f2832'/>`,
+  backpack: `<rect x='45' y='43' width='8' height='15' fill='#8a5632'/><rect x='47' y='46' width='5' height='5' fill='#d9a747'/><rect x='45' y='43' width='3' height='4' fill='#684126'/>`,
+  starPin: `<rect x='40' y='47' width='4' height='4' fill='#f5d34f'/><rect x='41' y='45' width='2' height='8' fill='#f5d34f'/><rect x='38' y='48' width='8' height='2' fill='#f5d34f'/>`,
+  earrings: `<rect x='14' y='31' width='3' height='4' fill='#e6b943'/><rect x='47' y='31' width='3' height='4' fill='#e6b943'/>`,
+  cap: `<rect x='19' y='9' width='26' height='5' fill='#52749c'/><rect x='16' y='13' width='32' height='3' fill='#d9a747'/><rect x='38' y='15' width='10' height='2' fill='#52749c'/>`,
+  springBunny: `<rect x='23' y='0' width='6' height='15' fill='#f7eee2'/><rect x='35' y='0' width='6' height='15' fill='#f7eee2'/><rect x='25' y='2' width='2' height='10' fill='#e68ca6'/><rect x='37' y='2' width='2' height='10' fill='#e68ca6'/>`,
+  springBlossom: `<rect x='20' y='7' width='4' height='4' fill='#f4a7b9'/><rect x='28' y='4' width='4' height='4' fill='#fff0bd'/><rect x='36' y='7' width='4' height='4' fill='#f4a7b9'/><rect x='44' y='10' width='4' height='4' fill='#fff0bd'/><rect x='21' y='11' width='24' height='2' fill='#739454'/>`,
+  summerPartyHat: `<rect x='27' y='0' width='10' height='3' fill='#e85f5f'/><rect x='25' y='3' width='14' height='3' fill='#f3c542'/><rect x='23' y='6' width='18' height='3' fill='#4d8fc4'/><rect x='28' y='3' width='3' height='3' fill='#fff0bd'/>`,
+  summerSunHat: `<rect x='20' y='8' width='24' height='6' fill='#e6b943'/><rect x='14' y='13' width='36' height='4' fill='#f2d48d'/><rect x='24' y='11' width='16' height='3' fill='#d98542'/>`,
+  autumnPumpkin: `<rect x='39' y='45' width='5' height='5' fill='#ee8b2f'/><rect x='37' y='47' width='9' height='4' fill='#ee8b2f'/><rect x='40' y='43' width='3' height='3' fill='#739454'/><rect x='40' y='47' width='2' height='2' fill='#54351f'/><rect x='43' y='47' width='2' height='2' fill='#54351f'/>`,
+  autumnWitchHat: `<rect x='29' y='0' width='6' height='12' fill='#60417e'/><rect x='25' y='7' width='14' height='4' fill='#60417e'/><rect x='20' y='11' width='24' height='3' fill='#39294c'/><rect x='18' y='14' width='28' height='2' fill='#e6b943'/>`,
+  winterSantaHat: `<rect x='21' y='8' width='22' height='5' fill='#c83e3e'/><rect x='25' y='4' width='15' height='5' fill='#c83e3e'/><rect x='29' y='1' width='9' height='4' fill='#c83e3e'/><rect x='19' y='13' width='27' height='4' fill='#fff4e6'/><rect x='37' y='0' width='4' height='4' fill='#fff4e6'/>`,
+  winterSnowflake: `<rect x='40' y='44' width='3' height='10' fill='#e7f6ff'/><rect x='36' y='48' width='11' height='3' fill='#e7f6ff'/><rect x='37' y='45' width='3' height='3' fill='#e7f6ff'/><rect x='43' y='51' width='3' height='3' fill='#e7f6ff'/>`
+};
+
+function avatarSvg(raw = {}) {
+  const config = cleanAvatarConfig(raw);
+  const skin = AVATAR_COLORS.skin[config.skin];
+  const hair = AVATAR_COLORS.hair[config.hair];
+  const outfit = AVATAR_COLORS.outfit[config.outfit];
+  const background = AVATAR_COLORS.background[config.background];
+  const hairBack = {
+    shoulder: `<rect x='14' y='20' width='9' height='31' fill='${hair}'/><rect x='41' y='20' width='9' height='31' fill='${hair}'/>`,
+    long: `<rect x='13' y='20' width='10' height='38' fill='${hair}'/><rect x='41' y='20' width='10' height='38' fill='${hair}'/>`,
+    waistLength: `<rect x='12' y='20' width='11' height='43' fill='${hair}'/><rect x='41' y='20' width='11' height='43' fill='${hair}'/>`,
+    wavy: `<rect x='13' y='20' width='10' height='24' fill='${hair}'/><rect x='11' y='42' width='12' height='13' fill='${hair}'/><rect x='41' y='20' width='10' height='24' fill='${hair}'/><rect x='41' y='42' width='12' height='13' fill='${hair}'/>`,
+    braid: `<rect x='14' y='20' width='9' height='25' fill='${hair}'/><rect x='42' y='20' width='8' height='23' fill='${hair}'/>`,
+    twinBraids: `<rect x='14' y='20' width='9' height='25' fill='${hair}'/><rect x='41' y='20' width='9' height='25' fill='${hair}'/>`,
+    ponytail: `<rect x='40' y='16' width='10' height='9' fill='${hair}'/><rect x='46' y='22' width='8' height='8' fill='${hair}'/><rect x='48' y='29' width='7' height='8' fill='${hair}'/>`,
+    bun: `<rect x='39' y='6' width='14' height='12' fill='${hair}'/><rect x='42' y='3' width='8' height='5' fill='${hair}'/>`
+  }[config.hairStyle] || (config.hairStyle === 'curly' ? `<rect x='14' y='20' width='9' height='20' fill='${hair}'/><rect x='41' y='20' width='9' height='20' fill='${hair}'/>` : '');
+  const hairTop = config.hairStyle === 'curly'
+    ? `<rect x='16' y='13' width='9' height='9' fill='${hair}'/><rect x='22' y='8' width='9' height='9' fill='${hair}'/><rect x='31' y='7' width='9' height='9' fill='${hair}'/><rect x='39' y='12' width='9' height='10' fill='${hair}'/>`
+    : `<rect x='19' y='10' width='26' height='9' fill='${hair}'/><rect x='23' y='7' width='18' height='4' fill='${hair}'/><rect x='19' y='16' width='7' height='6' fill='${hair}'/><rect x='38' y='16' width='7' height='6' fill='${hair}'/>`;
+  const hairDetail = config.hairStyle === 'braid'
+    ? `<rect x='43' y='41' width='6' height='5' fill='${hair}'/><rect x='46' y='45' width='6' height='5' fill='${hair}'/><rect x='43' y='49' width='6' height='5' fill='${hair}'/><rect x='46' y='53' width='6' height='5' fill='${hair}'/>`
+    : config.hairStyle === 'twinBraids'
+      ? `<rect x='12' y='41' width='6' height='5' fill='${hair}'/><rect x='15' y='45' width='6' height='5' fill='${hair}'/><rect x='12' y='49' width='6' height='5' fill='${hair}'/><rect x='44' y='41' width='6' height='5' fill='${hair}'/><rect x='47' y='45' width='6' height='5' fill='${hair}'/><rect x='44' y='49' width='6' height='5' fill='${hair}'/>`
+      : '';
+  const body = config.presentation === 'girl'
+    ? `<rect x='17' y='43' width='30' height='13' fill='${outfit}'/><rect x='12' y='49' width='40' height='7' fill='${outfit}'/><rect x='10' y='56' width='44' height='8' fill='${outfit}'/>`
+    : config.presentation === 'boy'
+      ? `<rect x='17' y='43' width='30' height='13' fill='${outfit}'/><rect x='12' y='49' width='40' height='8' fill='${outfit}'/><rect x='18' y='56' width='11' height='8' fill='${outfit}'/><rect x='35' y='56' width='11' height='8' fill='${outfit}'/><rect x='30' y='57' width='4' height='7' fill='#f4e4b7'/>`
+      : `<rect x='12' y='49' width='40' height='15' fill='${outfit}'/><rect x='17' y='43' width='30' height='13' fill='${outfit}'/>`;
+  const facialHair = config.facialHair === 'mustache'
+    ? `<rect x='26' y='35' width='5' height='3' fill='${hair}'/><rect x='33' y='35' width='5' height='3' fill='${hair}'/>`
+    : config.facialHair === 'beard'
+      ? `<rect x='21' y='34' width='22' height='6' fill='${hair}'/><rect x='25' y='39' width='14' height='4' fill='${hair}'/><rect x='28' y='35' width='8' height='3' fill='${skin}'/>`
+      : '';
+  const accessory = config.accessory === 'none' ? '' : ACCESSORY_SPRITES[config.accessory] || '';
+  return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' shape-rendering='crispEdges' aria-hidden='true'>
+    <rect width='64' height='64' fill='${background}'/>
+    <rect x='8' y='58' width='48' height='6' fill='#78916a'/>
+    ${body}
+    ${hairBack}
+    <rect x='26' y='37' width='12' height='10' fill='${skin}'/>
+    <rect x='15' y='24' width='6' height='10' fill='${skin}'/>
+    <rect x='43' y='24' width='6' height='10' fill='${skin}'/>
+    <rect x='19' y='15' width='26' height='28' fill='${skin}'/>
+    ${hairTop}
+    ${hairDetail}
     <rect x='25' y='27' width='3' height='3' fill='#33261f'/>
     <rect x='36' y='27' width='3' height='3' fill='#33261f'/>
     <rect x='31' y='31' width='2' height='4' fill='#9e6747'/>
@@ -323,6 +402,7 @@ function renderProfileForm(profile = null, prefillName = '') {
         <div class='avatar-builder'>
           <div class='avatar-fields'>
             ${avatarSelect('avatarSkin', 'Skin tone', 'skin', config.skin)}
+            ${avatarSelect('avatarPresentation', 'Character style', 'presentation', config.presentation)}
             ${avatarSelect('avatarHair', 'Hair color', 'hair', config.hair)}
             ${avatarSelect('avatarHairStyle', 'Hair style', 'hairStyle', config.hairStyle)}
             ${avatarSelect('avatarFacialHair', 'Facial hair', 'facialHair', config.facialHair)}
@@ -364,6 +444,7 @@ function readAvatarConfig() {
   return cleanAvatarConfig({
     skin: document.getElementById('avatarSkin')?.value,
     hair: document.getElementById('avatarHair')?.value,
+    presentation: document.getElementById('avatarPresentation')?.value,
     hairStyle: document.getElementById('avatarHairStyle')?.value,
     facialHair: document.getElementById('avatarFacialHair')?.value,
     outfit: document.getElementById('avatarOutfit')?.value,

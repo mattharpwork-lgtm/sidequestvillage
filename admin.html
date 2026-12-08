@@ -20,6 +20,7 @@
   #admin .brand-home { width: min(340px, 100%); margin: 0 0 6px; }
   input, select, textarea { background: rgba(248,233,190,.96); color: #2b2418; border: 2px solid #93632f; border-left: 6px solid #739454; border-radius: 0; padding: 10px 12px; margin: 4px 0; width: 100%; box-sizing: border-box; font: bold 14px "Courier New", monospace; box-shadow: 3px 3px 0 rgba(53,34,17,.18); }
   button { background-color: transparent; background-image: url("checkin-gold-button.png"); background-position: center; background-size: 100% 100%; background-repeat: no-repeat; color: #352415; border: 0; border-radius: 0; min-height: 44px; padding: 10px 18px; font: bold 13px "Courier New", monospace; text-transform: uppercase; letter-spacing: .03em; cursor: pointer; margin: 4px 4px 4px 0; }
+  button:disabled { opacity: .55; cursor: not-allowed; filter: grayscale(.2); }
   button.danger { background: #ad3848; color: #fff; border: 2px solid #6f2631; box-shadow: 2px 2px 0 rgba(0,0,0,.25); }
   button.secondary { background: #344b36; color: #f4edcf; border: 2px solid #82603a; box-shadow: 2px 2px 0 rgba(0,0,0,.22); }
   .row { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -41,6 +42,22 @@
   #admin > .row .muted { color: #f2e5c5; }
   .error { color: #ef476f; }
   .box { color: #f4f1e8; background: #263d2d; border: 2px solid #75502b; border-left: 6px solid #739454; border-radius: 0; padding: 12px; margin-top: 8px; }
+  .prize-controls label { display: block; color: #4b351e; font: bold 12px 'Courier New', monospace; }
+  .prize-summary { color: #4b351e; font-weight: bold; margin: 12px 0; }
+  .prize-entry-list { max-height: 280px; overflow-y: auto; border-top: 2px solid #75502b; }
+  .prize-entry-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border-bottom: 1px solid rgba(117,80,43,.5); color: #f4f1e8; background: #263d2d; }
+  .prize-entry-row strong { color: #ffd166; white-space: nowrap; }
+  .prize-draw-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: rgba(8,13,12,.9); }
+  .prize-draw-overlay.hidden { display: none; }
+  .draw-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; width: min(980px, 94vw); min-height: min(650px, 84vh); padding: clamp(24px, 6vw, 64px); color: #fff0bd; text-align: center; background: radial-gradient(ellipse at center, #526f49 0%, #263d2d 66%, #17271e 100%); border: 8px solid #d9a747; box-shadow: inset 0 0 0 5px #392919, 0 0 0 4px #6f4826, 0 18px 70px rgba(0,0,0,.6); }
+  .draw-kicker { color: #ffd166; font: bold 16px 'Courier New', monospace; letter-spacing: .18em; text-transform: uppercase; }
+  .draw-name { width: 100%; min-height: 1.2em; margin: 28px 0; color: #fff0bd; font: bold clamp(32px, 8vw, 88px)/1.08 'Courier New', monospace; text-shadow: 5px 5px 0 #392919, 0 0 22px rgba(255,209,102,.25); overflow-wrap: anywhere; transition: transform .08s, color .08s; }
+  .draw-name:focus { outline: 3px solid #fff0bd; outline-offset: 8px; }
+  .draw-name.flash { color: #ffd166; transform: scale(1.045) rotate(-1deg); }
+  .draw-name.winner { color: #ffd166; animation: winnerGlow .8s ease-in-out infinite alternate; }
+  .draw-outcome { min-height: 2.6em; color: #f4f1e8; font: bold 16px 'Courier New', monospace; line-height: 1.5; }
+  .draw-close { margin-top: 24px; }
+  @keyframes winnerGlow { from { text-shadow: 4px 4px 0 #392919, 0 0 12px rgba(255,209,102,.3); } to { text-shadow: 4px 4px 0 #392919, 0 0 34px rgba(255,209,102,.95); } }
   @media (max-width: 760px) {
     body { background-attachment: scroll; background-position: 34% center; }
     body::before { background: rgba(8,17,24,0.56); }
@@ -69,7 +86,7 @@
 <!-- ADMIN -->
 <div id="admin" class="hidden">
   <div class="row">
-    <div><a class="brand-home" href="index.html"><img class="brand-logo" src="side-quest-village-logo.png" alt="Side Quest Village — Rogers Office Edition"></a><h1>Quest Master's Office</h1><p class="muted">Manage events, activities, achievements, and player profiles.</p></div>
+    <div><a class="brand-home" href="index.html"><img class="brand-logo" src="side-quest-village-logo.png" alt="Side Quest Village — Rogers Office Edition"></a><h1>Quest Master's Office</h1><p class="muted">Manage events, activities, achievements, player profiles, and prize drawings.</p></div>
     <div style="flex:0; min-width:auto; text-align:right;"><button class="secondary" onclick="logout()">Log out</button></div>
   </div>
 
@@ -77,6 +94,7 @@
     <button id="tabEvents" type="button" class="tab-button active" role="tab" aria-selected="true" aria-controls="eventsTab" tabindex="0" onclick="showAdminTab('eventsTab', this)">Events &amp; Activities</button>
     <button id="tabAchievements" type="button" class="tab-button" role="tab" aria-selected="false" aria-controls="achievementsTab" tabindex="-1" onclick="showAdminTab('achievementsTab', this)">Achievements</button>
     <button id="tabPlayers" type="button" class="tab-button" role="tab" aria-selected="false" aria-controls="playersTab" tabindex="-1" onclick="showAdminTab('playersTab', this)">Players</button>
+    <button id="tabPrizeDrawings" type="button" class="tab-button" role="tab" aria-selected="false" aria-controls="prizeDrawingsTab" tabindex="-1" onclick="showAdminTab('prizeDrawingsTab', this)">Prize Drawings</button>
   </div>
 
   <div id="eventsTab" class="tab-panel" role="tabpanel" aria-labelledby="tabEvents" tabindex="0">
@@ -176,6 +194,42 @@
       </div>
     </div>
   </div>
+
+  <div id="prizeDrawingsTab" class="tab-panel hidden" role="tabpanel" aria-labelledby="tabPrizeDrawings" tabindex="0">
+    <div class="card">
+      <h2>Prize Drawings</h2>
+      <p class="muted">Choose a month or year and preview the eligible entries. Every activity point and achievement bonus point earned in that timeframe counts as one entry. Activity points use the event date when set, otherwise the check-in date; achievement bonuses use their earned date. Players with no points in the selected period are not eligible.</p>
+      <div class="row prize-controls">
+        <label>Drawing timeframe
+          <select id="prizePeriodMode" onchange="updatePrizePeriodControls()">
+            <option value="monthly">Monthly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </label>
+        <label id="prizeMonthField">Month
+          <input id="prizeMonth" type="month" onchange="clearPrizePreview()">
+        </label>
+        <label id="prizeYearField" class="hidden">Year
+          <select id="prizeYear" onchange="clearPrizePreview()"></select>
+        </label>
+      </div>
+      <div class="row">
+        <button type="button" id="prizePreviewButton" class="secondary" onclick="preparePrizeDrawing()">Preview Entries</button>
+        <button type="button" id="prizeDrawButton" onclick="startPrizeDrawing()" disabled>Draw Winner</button>
+      </div>
+      <p id="prizeDrawSummary" class="prize-summary" aria-live="polite">Choose a timeframe, then preview entries.</p>
+      <div id="prizeEntryList" class="prize-entry-list" aria-label="Eligible players and entries"></div>
+    </div>
+  </div>
+</div>
+
+<div id="prizeDrawOverlay" class="prize-draw-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="prizeDrawTitle" onkeydown="handlePrizeOverlayKeydown(event)">
+  <div class="draw-stage">
+    <div id="prizeDrawTitle" class="draw-kicker">SIDE QUEST VILLAGE · PRIZE DRAW</div>
+    <div id="prizeDrawName" class="draw-name" aria-live="off" tabindex="-1"></div>
+    <div id="prizeDrawOutcome" class="draw-outcome" aria-live="polite"></div>
+    <button id="prizeDrawClose" type="button" class="secondary draw-close" onclick="closePrizeDrawing()" disabled>Close Drawing</button>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -193,6 +247,10 @@ let goals = []; // goals currently being edited in the builder
 let selectedPlayerName = "";
 let playerProfiles = [];
 let pendingSave = Promise.resolve(true);
+let prizeEntries = [];
+let prizeTotalEntries = 0;
+let prizePeriodLabel = "";
+let prizeDrawInProgress = false;
 
 // Writes changes to the shared Supabase database (see db.js)
 function save() {
@@ -254,6 +312,206 @@ async function showAdmin() {
     return;
   }
   renderAll();
+}
+
+/* ---------- PRIZE DRAWINGS ---------- */
+function prizeCheckinDate(checkin) {
+  const event = data.events.find(item => item.id === checkin.eventId);
+  return (event && event.date) || (checkin.createdAt ? String(checkin.createdAt).slice(0, 10) : '');
+}
+
+function populatePrizeYearOptions() {
+  const select = document.getElementById('prizeYear');
+  if (!select) return;
+  const currentYear = new Date().getFullYear();
+  const previous = select.value;
+  const years = new Set([currentYear]);
+  const addYear = value => {
+    const date = String(value || '');
+    const year = Number(date.slice(0, 4));
+    if (date.length >= 7 && date.charAt(4) === '-' && Number.isInteger(year) && year >= 1900 && year <= 9998) years.add(year);
+  };
+  data.events.forEach(event => addYear(event.date));
+  data.checkins.forEach(checkin => {
+    addYear(prizeCheckinDate(checkin));
+    addYear(checkin.createdAt);
+  });
+  (data.playerAchievements || []).forEach(record => addYear(record.updatedAt));
+  select.innerHTML = [...years].sort((a, b) => b - a).map(year => `<option value='${year}'>${year}</option>`).join('');
+  select.value = years.has(Number(previous)) ? String(Number(previous)) : String(currentYear);
+}
+
+function clearPrizePreview() {
+  prizeEntries = [];
+  prizeTotalEntries = 0;
+  prizePeriodLabel = '';
+  const summary = document.getElementById('prizeDrawSummary');
+  const list = document.getElementById('prizeEntryList');
+  const button = document.getElementById('prizeDrawButton');
+  if (summary) summary.textContent = 'Choose a timeframe, then preview entries.';
+  if (list) list.innerHTML = '';
+  if (button) button.disabled = true;
+}
+
+function updatePrizePeriodControls() {
+  const mode = document.getElementById('prizePeriodMode').value;
+  document.getElementById('prizeMonthField').classList.toggle('hidden', mode !== 'monthly');
+  document.getElementById('prizeYearField').classList.toggle('hidden', mode !== 'yearly');
+  const monthInput = document.getElementById('prizeMonth');
+  if (!monthInput.value) {
+    const now = new Date();
+    monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  }
+  clearPrizePreview();
+}
+
+function selectedPrizePeriod() {
+  const mode = document.getElementById('prizePeriodMode').value;
+  if (mode === 'monthly') {
+    const value = document.getElementById('prizeMonth').value;
+    const yearText = value.slice(0, 4);
+    const monthText = value.slice(5, 7);
+    const isDigits = text => text.length > 0 && [...text].every(char => char >= '0' && char <= '9');
+    if (value.length !== 7 || value.charAt(4) !== '-' || !isDigits(yearText) || !isDigits(monthText)) throw new Error('Choose a valid month for the drawing.');
+    const [year, month] = value.split('-').map(Number);
+    if (year < 1900 || year > 9998 || month < 1 || month > 12) throw new Error('Choose a valid month for the drawing.');
+    const next = new Date(year, month, 1);
+    const endDate = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-01`;
+    return { startDate: `${value}-01`, endDate, label: new Date(year, month - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) };
+  }
+  const year = Number(document.getElementById('prizeYear').value);
+  if (!Number.isInteger(year) || year < 1900 || year > 9998) throw new Error('Choose a valid year for the drawing.');
+  return { startDate: `${year}-01-01`, endDate: `${year + 1}-01-01`, label: String(year) };
+}
+
+function prizeEntriesForPeriod(startDate, endDate) {
+  return window.SQV.people(data).map(person => {
+    const activityPoints = (person.checkins || []).reduce((total, checkin) => {
+      const date = prizeCheckinDate(checkin);
+      if (date < startDate || date >= endDate) return total;
+      const activity = data.activities.find(item => item.id === checkin.activityId);
+      return total + Math.max(0, Number(activity ? activity.points : 0) || 0);
+    }, 0);
+    const summary = window.SQV.summarize(data, person);
+    const achievementPoints = summary.earned.reduce((total, item) => {
+      const date = String(item.result.earnedAt || '').slice(0, 10);
+      if (date < startDate || date >= endDate) return total;
+      return total + Math.max(0, Number(item.ach.bonus) || 0);
+    }, 0);
+    return { name: person.name, entries: Math.max(0, Math.floor(activityPoints + achievementPoints)) };
+  }).filter(person => person.entries > 0).sort((a, b) => b.entries - a.entries || a.name.localeCompare(b.name));
+}
+
+function pickWeightedPrizeEntry(entries) {
+  const total = entries.reduce((sum, person) => sum + person.entries, 0);
+  if (!total) return null;
+  let ticket = Math.floor(Math.random() * total);
+  for (const person of entries) {
+    if (ticket < person.entries) return person;
+    ticket -= person.entries;
+  }
+  return entries[entries.length - 1] || null;
+}
+
+async function preparePrizeDrawing() {
+  const summary = document.getElementById('prizeDrawSummary');
+  const list = document.getElementById('prizeEntryList');
+  const button = document.getElementById('prizeDrawButton');
+  button.disabled = true;
+  summary.textContent = 'Refreshing shared points and achievement records…';
+  list.innerHTML = '';
+  try {
+    if (!await pendingSave) throw new Error('Resolve the pending database save before previewing entries.');
+    data = await SQV_DB.loadAll();
+    const period = selectedPrizePeriod();
+    prizeEntries = prizeEntriesForPeriod(period.startDate, period.endDate);
+    prizeTotalEntries = prizeEntries.reduce((sum, person) => sum + person.entries, 0);
+    prizePeriodLabel = period.label;
+    if (!prizeTotalEntries) {
+      summary.textContent = `${period.label}: no points were earned, so there are no eligible entries.`;
+      return;
+    }
+    summary.textContent = `${period.label}: ${prizeTotalEntries.toLocaleString()} total entries across ${prizeEntries.length} eligible player${prizeEntries.length === 1 ? '' : 's'}. Each point is one entry.`;
+    list.innerHTML = prizeEntries.map(person => `<div class='prize-entry-row'><span>${esc(person.name)}</span><strong>${person.entries.toLocaleString()} entr${person.entries === 1 ? 'y' : 'ies'}</strong></div>`).join('');
+    button.disabled = false;
+  } catch (error) {
+    prizeEntries = [];
+    prizeTotalEntries = 0;
+    prizePeriodLabel = '';
+    summary.textContent = error.message || 'Could not calculate prize drawing entries.';
+  }
+}
+
+function startPrizeDrawing() {
+  if (prizeDrawInProgress) return;
+  if (!prizeEntries.length || !prizeTotalEntries) return alert('Preview a period with eligible entries before drawing a winner.');
+  const winner = pickWeightedPrizeEntry(prizeEntries);
+  if (!winner) return alert('No eligible entries were found for this period.');
+  const overlay = document.getElementById('prizeDrawOverlay');
+  const name = document.getElementById('prizeDrawName');
+  const outcome = document.getElementById('prizeDrawOutcome');
+  const closeButton = document.getElementById('prizeDrawClose');
+  const drawButton = document.getElementById('prizeDrawButton');
+  prizeDrawInProgress = true;
+  drawButton.disabled = true;
+  closeButton.disabled = true;
+  name.textContent = '';
+  name.classList.remove('winner', 'flash');
+  outcome.textContent = `${prizePeriodLabel} drawing · ${prizeTotalEntries.toLocaleString()} weighted entries`;
+  document.getElementById('admin').inert = true;
+  document.querySelector('.village-back').inert = true;
+  overlay.classList.remove('hidden');
+  name.focus();
+  let flash = 0;
+  const flashCount = 32;
+  function showNextName() {
+    if (flash >= flashCount) {
+      name.textContent = winner.name;
+      name.classList.remove('flash');
+      name.classList.add('winner');
+      outcome.textContent = `WINNER — ${winner.name} · ${winner.entries.toLocaleString()} entr${winner.entries === 1 ? 'y' : 'ies'} in this drawing.`;
+      prizeDrawInProgress = false;
+      closeButton.disabled = false;
+      drawButton.disabled = true;
+      closeButton.focus();
+      return;
+    }
+    const flashingPlayer = pickWeightedPrizeEntry(prizeEntries);
+    name.textContent = flashingPlayer ? flashingPlayer.name : '';
+    name.classList.toggle('flash', flash % 2 === 0);
+    flash++;
+    const delay = flash < 18 ? 65 : 85 + (flash - 18) * 32;
+    window.setTimeout(showNextName, delay);
+  }
+  showNextName();
+}
+
+function closePrizeDrawing() {
+  if (prizeDrawInProgress) return;
+  document.getElementById('prizeDrawOverlay').classList.add('hidden');
+  document.getElementById('admin').inert = false;
+  document.querySelector('.village-back').inert = false;
+  document.getElementById('prizePreviewButton').focus();
+}
+
+function handlePrizeOverlayKeydown(event) {
+  if (event.key === 'Escape' && !prizeDrawInProgress) {
+    closePrizeDrawing();
+    return;
+  }
+  if (event.key !== 'Tab') return;
+  const name = document.getElementById('prizeDrawName');
+  const closeButton = document.getElementById('prizeDrawClose');
+  if (closeButton.disabled) {
+    event.preventDefault();
+    name.focus();
+  } else if (document.activeElement === closeButton) {
+    event.preventDefault();
+    name.focus();
+  } else if (event.shiftKey && document.activeElement === name) {
+    event.preventDefault();
+    closeButton.focus();
+  }
 }
 
 /* ---------- EVENTS ---------- */
@@ -699,6 +957,8 @@ function renderAll() {
 
   renderGoalBuilder();
   renderPlayerManager();
+  populatePrizeYearOptions();
+  updatePrizePeriodControls();
 }
 
 if (sessionStorage.getItem("sqv_admin") === "1") showAdmin();
